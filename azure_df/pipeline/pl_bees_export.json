@@ -1,0 +1,163 @@
+{
+	"name": "pl_bees_export",
+	"properties": {
+		"activities": [
+			{
+				"name": "Espelhar_pastas",
+				"type": "ForEach",
+				"dependsOn": [],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@pipeline().parameters.pastas",
+						"type": "Expression"
+					},
+					"isSequential": false,
+					"batchCount": 3,
+					"activities": [
+						{
+							"name": "Copiar_pasta",
+							"type": "Copy",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.02:00:00",
+								"retry": 2,
+								"retryIntervalInSeconds": 60,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [
+								{
+									"name": "Pasta",
+									"value": "@{item()}"
+								}
+							],
+							"typeProperties": {
+								"source": {
+									"type": "BinarySource",
+									"storeSettings": {
+										"type": "AzureBlobFSReadSettings",
+										"recursive": true,
+										"modifiedDatetimeStart": {
+											"value": "@if(pipeline().parameters.carga_completa, '2000-01-01T00:00:00Z', formatDateTime(addHours(utcNow(), mul(-1, pipeline().parameters.horas_janela)), 'yyyy-MM-ddTHH:mm:ssZ'))",
+											"type": "Expression"
+										}
+									}
+								},
+								"sink": {
+									"type": "BinarySink",
+									"storeSettings": {
+										"type": "AzureBlobFSWriteSettings",
+										"copyBehavior": "PreserveHierarchy"
+									}
+								},
+								"enableStaging": false,
+								"validateDataConsistency": true
+							},
+							"inputs": [
+								{
+									"referenceName": "ds_bees_origem_binario",
+									"type": "DatasetReference",
+									"parameters": {
+										"Pasta": {
+											"value": "@item()",
+											"type": "Expression"
+										}
+									}
+								}
+							],
+							"outputs": [
+								{
+									"referenceName": "ds_bees_destino_binario",
+									"type": "DatasetReference",
+									"parameters": {
+										"Pasta": {
+											"value": "@item()",
+											"type": "Expression"
+										}
+									}
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"name": "Gravar_pronto",
+				"type": "Copy",
+				"dependsOn": [
+					{
+						"activity": "Espelhar_pastas",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.02:00:00",
+					"retry": 2,
+					"retryIntervalInSeconds": 60,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "PostgreSqlV2Source",
+						"query": {
+							"value": "SELECT to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS carga_utc, '@{pipeline().RunId}' AS run_id, @{if(pipeline().parameters.carga_completa, 'true', 'false')} AS carga_completa",
+							"type": "Expression"
+						}
+					},
+					"sink": {
+						"type": "JsonSink",
+						"storeSettings": {
+							"type": "AzureBlobFSWriteSettings"
+						},
+						"formatSettings": {
+							"type": "JsonWriteSettings",
+							"filePattern": "setOfObjects"
+						}
+					},
+					"enableStaging": false
+				},
+				"inputs": [
+					{
+						"referenceName": "ds_controle_meses_incrementais",
+						"type": "DatasetReference"
+					}
+				],
+				"outputs": [
+					{
+						"referenceName": "ds_bees_pronto_json",
+						"type": "DatasetReference"
+					}
+				]
+			}
+		],
+		"concurrency": 1,
+		"parameters": {
+			"pastas": {
+				"type": "array",
+				"defaultValue": [
+					"fatos",
+					"dimensoes",
+					"metas"
+				]
+			},
+			"carga_completa": {
+				"type": "bool",
+				"defaultValue": false
+			},
+			"horas_janela": {
+				"type": "int",
+				"defaultValue": 26
+			}
+		},
+		"folder": {
+			"name": "bees"
+		},
+		"annotations": []
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

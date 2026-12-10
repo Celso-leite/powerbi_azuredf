@@ -1,0 +1,30 @@
+{
+	"name": "ds_bees_origem_binario",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "DataLake_Powerbi_MI",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"Pasta": {
+				"type": "string"
+			}
+		},
+		"folder": {
+			"name": "bees"
+		},
+		"annotations": [],
+		"type": "Binary",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"folderPath": {
+					"value": "@dataset().Pasta",
+					"type": "Expression"
+				},
+				"fileSystem": "powerbi"
+			}
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

@@ -1,0 +1,22 @@
+{
+	"name": "ds_bees_pronto_json",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "DataLake_BEES",
+			"type": "LinkedServiceReference"
+		},
+		"folder": {
+			"name": "bees"
+		},
+		"annotations": [],
+		"type": "Json",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": "_pronto.json",
+				"fileSystem": "bees-export"
+			}
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

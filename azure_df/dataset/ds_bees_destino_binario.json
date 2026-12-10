@@ -1,0 +1,30 @@
+{
+	"name": "ds_bees_destino_binario",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "DataLake_BEES",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"Pasta": {
+				"type": "string"
+			}
+		},
+		"folder": {
+			"name": "bees"
+		},
+		"annotations": [],
+		"type": "Binary",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"folderPath": {
+					"value": "@dataset().Pasta",
+					"type": "Expression"
+				},
+				"fileSystem": "bees-export"
+			}
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

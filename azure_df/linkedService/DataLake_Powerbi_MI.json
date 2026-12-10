@@ -1,0 +1,12 @@
+{
+	"name": "DataLake_Powerbi_MI",
+	"properties": {
+		"description": "Leitura do container powerbi para o espelhamento BEES.",
+		"annotations": [],
+		"type": "AzureBlobFS",
+		"typeProperties": {
+			"url": "https://datalakeokajimapbi.dfs.core.windows.net/"
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/linkedservices"
+}
