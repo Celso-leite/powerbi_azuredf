@@ -16,10 +16,15 @@ Oficial e da Base Comercial Oficial.
 | Grupo | Subpastas |
 | --- | --- |
 | Fatos | `fatos/fatopedidovenda_pbi`, `fatos/fatofaturamento_pbi`, `fatos/fatodevolucao_pbi`, `fatos/fatoestoqueatual_pbi` |
+| Verbas | `fatos/relatorio_verbas/fatoverba_listagem_pbi`, `fatos/relatorio_verbas/fatoverba_resumo_pbi`, `fatos/relatorio_verbas/fatoverba_aplicacao_pbi`, `fatos/relatorio_verbas/fatoverba_recebimento_pbi` |
 | Dimensões | `dimensoes/dimcliente_pbi`, `dimensoes/dimproduto_pbi`, `dimensoes/dimfornecedor_pbi`, `dimensoes/dimfilial_pbi`, `dimensoes/dimrca_pbi`, `dimensoes/dimrota_pbi`, `dimensoes/dimrotacobertura_pbi`, `dimensoes/dimtelevendas_pbi`, `dimensoes/dimperiodo`, `dimensoes/dimmotivodevolucao_pbi`, `dimensoes/dimcabecalhopedidovenda_pbi` |
 | Metas | `metas/fatometarca_pbi`, `metas/fatometafornecedor_pbi`, `metas/fatometageral_pbi`, `metas/fatometageralfornec_pbi`, `metas/fatometaproduto_pbi` |
 
-Ficam de fora, entre outras: OK360, Hit KC/Loreal, verbas, relatórios WinThor,
+As quatro fatos de verbas (`pl_relatorio_verbas_oracle_adls`, um Parquet por
+tabela, regravado a cada execução do `Trigger_fatos`) entraram no recorte em
+11/12/2026, a pedido do responsável.
+
+Ficam de fora, entre outras: OK360, Hit KC/Loreal, relatórios WinThor,
 comissões, campanhas e metas de campanha (PEX, extras), potencial,
 cancelamento, rebaixador, preços, promoções, grupos, carregamento e rota
 logística. Para acrescentar uma tabela, inclua o caminho completo
@@ -32,7 +37,7 @@ carga completa e de novo só quando o arquivo de origem mudar.
 
 | Parâmetro | Padrão | Uso |
 | --- | --- | --- |
-| `pastas` | As 20 subpastas do recorte | Caminhos completos copiados com suas subpastas. Não use as pastas raiz (`fatos`, `dimensoes`, `metas`), que levariam tudo. |
+| `pastas` | As 24 subpastas do recorte | Caminhos completos copiados com suas subpastas. Não use as pastas raiz (`fatos`, `dimensoes`, `metas`), que levariam tudo. |
 | `carga_completa` | `false` | Use `true` para copiar os arquivos modificados desde 01/01/2000 UTC, sem aplicar a janela diária. |
 | `horas_janela` | `26` | Na carga incremental, seleciona arquivos pela última modificação na origem, em UTC. |
 
