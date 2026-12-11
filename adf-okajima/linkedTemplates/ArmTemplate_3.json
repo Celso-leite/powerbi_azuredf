@@ -1890,7 +1890,7 @@
 			"type": "Microsoft.DataFactory/factories/pipelines",
 			"apiVersion": "2018-06-01",
 			"properties": {
-				"description": "Copia o cadastro de campanhas e seus indicadores do Oracle WINT para arquivos Parquet em dimensoes.",
+				"description": "Copia o cadastro de campanhas, seus indicadores com as regras de apuracao e o historico RCA x campanha do Oracle WINT para arquivos Parquet em dimensoes.",
 				"activities": [
 					{
 						"name": "ForEach_Catalogo_Campanhas",
@@ -2008,7 +2008,31 @@
 									"CODIND",
 									"DESCRICAO",
 									"DT_INICIO",
-									"DT_FIM"
+									"DT_FIM",
+									"TIPO_INDICADOR",
+									"CODIGO_FORNEC",
+									"CODIGO_FORNEC2",
+									"PREMIO_INDICADOR",
+									"METRICA",
+									"PAPEL",
+									"PREMIO_HAB1",
+									"PREMIO_HAB2",
+									"META_TIPO",
+									"META_VALOR1",
+									"META_VALOR2",
+									"META_VALOR3"
+								]
+							},
+							{
+								"TableName": "OKJ_CAMPANHASHIST",
+								"SinkDirectoryRoot": "dimensoes",
+								"SinkTableName": "okj_campanhashist",
+								"Columns": [
+									"CODUSUR",
+									"PERIODO",
+									"DT_REF",
+									"DT_FIM",
+									"CODCAMP"
 								]
 							}
 						]
