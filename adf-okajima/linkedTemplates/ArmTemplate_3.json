@@ -13,6 +13,985 @@
 	},
 	"resources": [
 		{
+			"name": "[concat(parameters('factoryName'), '/pl_metas_copy1')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "ForEach_tabelas_meta",
+						"type": "ForEach",
+						"dependsOn": [],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@pipeline().parameters.lista_tabelas",
+								"type": "Expression"
+							},
+							"batchCount": 10,
+							"activities": [
+								{
+									"name": "copy_metas",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"source": {
+											"type": "PostgreSqlV2Source",
+											"query": {
+												"value": "@concat('SELECT * FROM public.', item())",
+												"type": "Expression"
+											},
+											"queryTimeout": "02:00:00"
+										},
+										"sink": {
+											"type": "ParquetSink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
+											},
+											"formatSettings": {
+												"type": "ParquetWriteSettings"
+											}
+										},
+										"enableStaging": false,
+										"translator": {
+											"type": "TabularTranslator",
+											"typeConversion": true,
+											"typeConversionSettings": {
+												"allowDataTruncation": true,
+												"treatBooleanAsNumber": false
+											}
+										}
+									},
+									"inputs": [
+										{
+											"referenceName": "tabelas_metas_supabase",
+											"type": "DatasetReference",
+											"parameters": {
+												"nome_tabelas": {
+													"value": "@item()",
+													"type": "Expression"
+												}
+											}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "dw_metas",
+											"type": "DatasetReference",
+											"parameters": {
+												"nome_pasta": {
+													"value": "@item()",
+													"type": "Expression"
+												},
+												"nome_arquivo": {
+													"value": "@concat(item(), '.parquet')",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"lista_tabelas": {
+						"type": "array",
+						"defaultValue": [
+							"fatometacategoria_pbi",
+							"fatometacliente_pbi",
+							"fatometadepartamento_pbi",
+							"fatometafornecedor_pbi",
+							"fatometaproduto_pbi",
+							"fatometarca_pbi",
+							"fatometamarca_pbi",
+							"fatometagrupoprod_pbi",
+							"fatometasecao_pbi",
+							"fatometafornecedorpex_pbi",
+							"fatometagrupoprodpex_pbi",
+							"fatometaprodutopex_pbi",
+							"fatometaclientepex_pbi",
+							"fatometacliprodpex_pbi",
+							"fatometacligrupoprod_pbi",
+							"fatometafornecedorextra_pbi",
+							"fatometaprodutoextra_pbi",
+							"fatometaclienteextra_pbi",
+							"fatometagrupoprodextra_pbi",
+							"fatometaclientecnx_pbi",
+							"fatometasuperfechamento_pbi",
+							"fatometacliprod_pbi",
+							"fatometageral_pbi",
+							"fatometageralfornec_pbi",
+							"fatometasemanapasta_pbi",
+							"fatometasemanaregiao_pbi",
+							"fatometageralfornecddd_pbi",
+							"fatometafeira_pbi",
+							"fatometaprevsemanal_pbi",
+							"fatometabaseexpo_pbi",
+							"fatometaprodutox_pbi",
+							"fatometarcaextra_pbi",
+							"fatometaexpo_pbi",
+							"metapassagemexpo_pbi",
+							"metaclienteconexao_pbi"
+						]
+					}
+				},
+				"folder": {
+					"name": "metas"
+				},
+				"annotations": [],
+				"lastPublishTime": "2025-11-15T19:12:06Z"
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_ok360_portal_adls')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Extrair_Entidades",
+						"type": "ForEach",
+						"dependsOn": [],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@pipeline().parameters.entidades",
+								"type": "Expression"
+							},
+							"isSequential": true,
+							"activities": [
+								{
+									"name": "Copiar_Entidade",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.01:30:00",
+										"retry": 2,
+										"retryIntervalInSeconds": 60,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"source": {
+											"type": "PostgreSqlV2Source",
+											"query": {
+												"value": "@replace(item().consulta, '__EXECUCAO__', pipeline().RunId)",
+												"type": "Expression"
+											},
+											"queryTimeout": "00:30:00"
+										},
+										"sink": {
+											"type": "ParquetSink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
+											},
+											"formatSettings": {
+												"type": "ParquetWriteSettings"
+											}
+										},
+										"enableStaging": false,
+										"translator": {
+											"type": "TabularTranslator",
+											"typeConversion": true,
+											"typeConversionSettings": {
+												"allowDataTruncation": false,
+												"treatBooleanAsNumber": false
+											}
+										}
+									},
+									"inputs": [
+										{
+											"referenceName": "ds_ok360_portal_leitura",
+											"type": "DatasetReference",
+											"parameters": {}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "ds_adls_dynamic",
+											"type": "DatasetReference",
+											"parameters": {
+												"Directory": {
+													"value": "@concat('fatos/ok360_', item().entidade)",
+													"type": "Expression"
+												},
+												"FileName": {
+													"value": "@concat('ok360_', item().entidade, '.parquet')",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								},
+								{
+									"name": "Validar_Linhas",
+									"type": "IfCondition",
+									"dependsOn": [
+										{
+											"activity": "Copiar_Entidade",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"userProperties": [],
+									"typeProperties": {
+										"expression": {
+											"value": "@greater(activity('Copiar_Entidade').output.rowsCopied, 0)",
+											"type": "Expression"
+										},
+										"ifFalseActivities": [
+											{
+												"name": "Falhar_Saida_Vazia",
+												"type": "Fail",
+												"dependsOn": [],
+												"userProperties": [],
+												"typeProperties": {
+													"message": "Saida vazia em caminho fixo: nao atualizar o modelo; validar fonte e reexecutar a carga completa.",
+													"errorCode": "OK360_SAIDA_VAZIA"
+												}
+											}
+										]
+									}
+								}
+							]
+						}
+					}
+				],
+				"concurrency": 1,
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"entidades": {
+						"type": "Array",
+						"defaultValue": [
+							{
+								"entidade": "agenda",
+								"consulta": "SELECT\n    A.ID AS id_visita,\n    A.COD_RCA AS cod_rca,\n    TO_CHAR(A.SEMANA, 'YYYY-MM-DD') AS semana,\n    A.COD_RCA::TEXT || '|' || TO_CHAR(A.SEMANA, 'YYYYMMDD') AS chave_plano,\n    A.COD_CLIENTE AS cod_cliente,\n    TO_CHAR(A.DIA, 'YYYY-MM-DD') AS dia,\n    A.ESTADO AS estado_informado,\n    A.MOTIVO AS motivo_informado,\n    V.MOTIVO_ORIGEM AS origem_informada,\n    A.RESULTADO AS resultado_atual,\n    A.MOTIVO_ATUAL AS motivo_atual,\n    A.MOTIVO_ORIGEM AS origem_atual,\n    A.VISITADA AS atendimento_360,\n    A.AUTOMATICA AS atendimento_automatico,\n    TO_CHAR(A.PRAZO, 'YYYY-MM-DD') AS prazo,\n    A.PEDIDO_RESOLUTIVO AS pedido_resolutivo,\n    P.REVISAO AS revisao_plano,\n    '__EXECUCAO__'::TEXT AS id_execucao,\n    TO_CHAR(STATEMENT_TIMESTAMP() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS extraido_em_utc\nFROM OK360.APURACAO_VISITAS A\nJOIN OK360.VISITAS V ON V.ID = A.ID\nJOIN OK360.PLANOS P ON P.COD_RCA = A.COD_RCA AND P.SEMANA = A.SEMANA\nWHERE NOT A.EXCLUIDA AND NOT P.SUBSTITUIDO\n  AND EXISTS (SELECT 1 FROM OK360.PARTICIPANTES T WHERE T.COD_RCA = A.COD_RCA)"
+							},
+							{
+								"entidade": "planos",
+								"consulta": "SELECT\n    P.COD_RCA AS cod_rca,\n    TO_CHAR(P.SEMANA, 'YYYY-MM-DD') AS semana,\n    P.COD_RCA::TEXT || '|' || TO_CHAR(P.SEMANA, 'YYYYMMDD') AS chave_plano,\n    P.REVISAO AS revisao_plano,\n    TO_CHAR(P.PUBLICADO_EM AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS publicado_em_utc,\n    P.BASE AS base_clientes,\n    P.ELEGIVEL AS elegivel,\n    '__EXECUCAO__'::TEXT AS id_execucao,\n    TO_CHAR(STATEMENT_TIMESTAMP() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS extraido_em_utc\nFROM OK360.PLANOS P\nWHERE NOT P.SUBSTITUIDO\n  AND EXISTS (SELECT 1 FROM OK360.PARTICIPANTES T WHERE T.COD_RCA = P.COD_RCA)"
+							},
+							{
+								"entidade": "carteira",
+								"consulta": "SELECT\n    C.COD_RCA AS cod_rca,\n    TO_CHAR(C.SEMANA, 'YYYY-MM-DD') AS semana,\n    C.COD_RCA::TEXT || '|' || TO_CHAR(C.SEMANA, 'YYYYMMDD') AS chave_plano,\n    C.COD_CLIENTE AS cod_cliente,\n    '__EXECUCAO__'::TEXT AS id_execucao,\n    TO_CHAR(STATEMENT_TIMESTAMP() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS extraido_em_utc\nFROM OK360.CARTEIRA_PLANO C\nJOIN OK360.PLANOS P ON P.COD_RCA = C.COD_RCA AND P.SEMANA = C.SEMANA\nWHERE NOT P.SUBSTITUIDO\n  AND EXISTS (SELECT 1 FROM OK360.PARTICIPANTES T WHERE T.COD_RCA = C.COD_RCA)"
+							},
+							{
+								"entidade": "participantes",
+								"consulta": "SELECT\n    T.COD_RCA AS cod_rca,\n    T.EQUIPE AS equipe,\n    '__EXECUCAO__'::TEXT AS id_execucao,\n    TO_CHAR(STATEMENT_TIMESTAMP() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS extraido_em_utc\nFROM OK360.PARTICIPANTES T"
+							},
+							{
+								"entidade": "metas_dia",
+								"consulta": "SELECT\n    M.COD_RCA AS cod_rca,\n    M.INDICADOR AS indicador,\n    I.NOME AS nome_indicador,\n    I.CALCULO AS calculo,\n    I.UNIDADE AS unidade,\n    I.FORNECEDOR AS cod_fornecedor,\n    TO_CHAR(M.DIA, 'YYYY-MM-DD') AS dia,\n    M.VALOR AS valor,\n    M.SUGESTAO AS sugestao,\n    M.AUTOMATICA AS automatica,\n    M.USUARIO::TEXT AS usuario,\n    M.REVISAO AS revisao,\n    '__EXECUCAO__'::TEXT AS id_execucao,\n    TO_CHAR(STATEMENT_TIMESTAMP() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS extraido_em_utc\nFROM OK360.METAS_DIA M\nLEFT JOIN OK360.INDICADORES I ON I.ID = M.INDICADOR"
+							},
+							{
+								"entidade": "motivos",
+								"consulta": "SELECT\n    M.CODIGO::BIGINT AS codigo,\n    M.DESCRICAO AS descricao,\n    TO_CHAR(M.ATUALIZADO_EM AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS atualizado_em_utc,\n    '__EXECUCAO__'::TEXT AS id_execucao,\n    TO_CHAR(STATEMENT_TIMESTAMP() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS extraido_em_utc\nFROM OK360.MOTIVOS M"
+							}
+						]
+					}
+				},
+				"folder": {
+					"name": "fatos"
+				},
+				"annotations": [
+					"portal-360-v4-metas-motivos",
+					"Reutiliza ds_adls_dynamic; refresh apos sucesso de todas as copias"
+				]
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_rca_extrato_pagamentos_full')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Copy_rca_extrato_pagamentos_full",
+						"type": "Copy",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.02:00:00",
+							"retry": 2,
+							"retryIntervalInSeconds": 60,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "PostgreSqlV2Source",
+								"query": "SELECT * FROM public.rca_extrato_pagamentos;",
+								"queryTimeout": "02:00:00"
+							},
+							"sink": {
+								"type": "ParquetSink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								},
+								"formatSettings": {
+									"type": "ParquetWriteSettings"
+								}
+							},
+							"enableStaging": false,
+							"translator": {
+								"type": "TabularTranslator",
+								"typeConversion": true,
+								"typeConversionSettings": {
+									"allowDataTruncation": true,
+									"treatBooleanAsNumber": false
+								}
+							}
+						},
+						"inputs": [
+							{
+								"referenceName": "rca_extrato_pagamentos_supabase_portal",
+								"type": "DatasetReference",
+								"parameters": {}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "dw_fatos_ofc_full",
+								"type": "DatasetReference",
+								"parameters": {
+									"tabela": {
+										"value": "rca_extrato_pagamentos",
+										"type": "Expression"
+									}
+								}
+							}
+						]
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"folder": {
+					"name": "comissoes"
+				},
+				"annotations": []
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_rodada_negocios')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Copy_FatoVendas_RN",
+						"type": "Copy",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.01:30:00",
+							"retry": 2,
+							"retryIntervalInSeconds": 60,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "PostgreSqlV2Source",
+								"query": {
+									"value": "SELECT codigo_pasta, codigocombo_bees, mecanica, modalidade_mecanica, observacao, status_venda, codfornecprinc, codigocliente, codigoclienteprincipal, codigomecanica, codigomecanicaprincipal, codigosorteio, numerovenda_promessa, ordem_status_venda, quantidadebrindes_mecanica, quantidadecupons_mecanica, quantidadecupons_total, quantidademecanica, quantidadevendas, valorcombo_mecanica, valorconfirmado, valorpendente, valortotal, TO_CHAR(datavenda, 'YYYY-MM-DD') AS datavenda FROM public.fatovendas_rn_pbi;",
+									"type": "Expression"
+								},
+								"queryTimeout": "00:30:00"
+							},
+							"sink": {
+								"type": "ParquetSink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								},
+								"formatSettings": {
+									"type": "ParquetWriteSettings"
+								}
+							},
+							"enableStaging": false,
+							"parallelCopies": 4,
+							"translator": {
+								"type": "TabularTranslator",
+								"typeConversion": true,
+								"typeConversionSettings": {
+									"allowDataTruncation": true,
+									"treatBooleanAsNumber": false
+								}
+							}
+						},
+						"inputs": [
+							{
+								"referenceName": "Tabelas_fatos_supabase_rodada_negocio",
+								"type": "DatasetReference",
+								"parameters": {
+									"tabela": {
+										"value": "fatovendas_rn_pbi",
+										"type": "Expression"
+									}
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "dw_fatos_ofc_full",
+								"type": "DatasetReference",
+								"parameters": {
+									"tabela": {
+										"value": "fatovendas_rn_pbi",
+										"type": "Expression"
+									}
+								}
+							}
+						]
+					},
+					{
+						"name": "Copy_FatoVendas_Super_Norte",
+						"type": "Copy",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.01:30:00",
+							"retry": 2,
+							"retryIntervalInSeconds": 60,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "PostgreSqlV2Source",
+								"query": {
+									"value": "SELECT id_principal_venda, id_item_venda, codigo_evento, codigo_cliente, codigo_cliente_principal, cnpj_cliente, nome_fantasia_cliente, razao_social_cliente, cidade_cliente, canal_cliente, status_pedido, nome_responsavel_pedido, id_fornecedor, codigo_fornecedor, nome_fornecedor, tipo_linha_venda, codigo_combo_industria, codigo_categoria, nome_categoria, nome_combo_industria, TO_CHAR(data_venda, 'YYYY-MM-DD') AS data_venda, TO_CHAR(data_cancelamento, 'YYYY-MM-DD') AS data_cancelamento, flag_cancelada, quantidade_item, valor_unitario_item, valor_total_item, ordem_item, modalidade_premio, nome_premio FROM public.fatovendas_super_norte_pbi;",
+									"type": "Expression"
+								},
+								"queryTimeout": "00:30:00"
+							},
+							"sink": {
+								"type": "ParquetSink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								},
+								"formatSettings": {
+									"type": "ParquetWriteSettings"
+								}
+							},
+							"enableStaging": false,
+							"parallelCopies": 4,
+							"translator": {
+								"type": "TabularTranslator",
+								"typeConversion": true,
+								"typeConversionSettings": {
+									"allowDataTruncation": true,
+									"treatBooleanAsNumber": false
+								}
+							}
+						},
+						"inputs": [
+							{
+								"referenceName": "Tabelas_fatos_supabase_rodada_negocio",
+								"type": "DatasetReference",
+								"parameters": {
+									"tabela": {
+										"value": "fatovendas_super_norte_pbi",
+										"type": "Expression"
+									}
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "dw_fatos_ofc_full",
+								"type": "DatasetReference",
+								"parameters": {
+									"tabela": {
+										"value": "fatovendas_super_norte_pbi",
+										"type": "Expression"
+									}
+								}
+							}
+						]
+					},
+					{
+						"name": "Copy_Mechanics_RN",
+						"type": "Copy",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.01:30:00",
+							"retry": 2,
+							"retryIntervalInSeconds": 60,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "PostgreSqlV2Source",
+								"query": {
+									"value": "SELECT * FROM public.mechanics;",
+									"type": "Expression"
+								},
+								"queryTimeout": "00:30:00"
+							},
+							"sink": {
+								"type": "ParquetSink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								},
+								"formatSettings": {
+									"type": "ParquetWriteSettings"
+								}
+							},
+							"enableStaging": false,
+							"parallelCopies": 4,
+							"translator": {
+								"type": "TabularTranslator",
+								"typeConversion": true,
+								"typeConversionSettings": {
+									"allowDataTruncation": true,
+									"treatBooleanAsNumber": false
+								}
+							}
+						},
+						"inputs": [
+							{
+								"referenceName": "Tabelas_fatos_supabase_rodada_negocio",
+								"type": "DatasetReference",
+								"parameters": {
+									"tabela": {
+										"value": "mechanics",
+										"type": "Expression"
+									}
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "dw_fatos_ofc_full",
+								"type": "DatasetReference",
+								"parameters": {
+									"tabela": {
+										"value": "mechanics",
+										"type": "Expression"
+									}
+								}
+							}
+						]
+					},
+					{
+						"name": "Copy_MechanicPurchaseHistoryProducts_RN",
+						"type": "Copy",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.01:30:00",
+							"retry": 2,
+							"retryIntervalInSeconds": 60,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "PostgreSqlV2Source",
+								"query": {
+									"value": "SELECT * FROM public.mechanic_purchase_history_products;",
+									"type": "Expression"
+								},
+								"queryTimeout": "00:30:00"
+							},
+							"sink": {
+								"type": "ParquetSink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								},
+								"formatSettings": {
+									"type": "ParquetWriteSettings"
+								}
+							},
+							"enableStaging": false,
+							"parallelCopies": 4,
+							"translator": {
+								"type": "TabularTranslator",
+								"typeConversion": true,
+								"typeConversionSettings": {
+									"allowDataTruncation": true,
+									"treatBooleanAsNumber": false
+								}
+							}
+						},
+						"inputs": [
+							{
+								"referenceName": "Tabelas_fatos_supabase_rodada_negocio",
+								"type": "DatasetReference",
+								"parameters": {
+									"tabela": {
+										"value": "mechanic_purchase_history_products",
+										"type": "Expression"
+									}
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "dw_fatos_ofc_full",
+								"type": "DatasetReference",
+								"parameters": {
+									"tabela": {
+										"value": "mechanic_purchase_history_products",
+										"type": "Expression"
+									}
+								}
+							}
+						]
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"folder": {
+					"name": "fatos"
+				},
+				"annotations": []
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_tarefas_stg_portal')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Copy_Stg_okj_tarefas",
+						"type": "Copy",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.01:30:00",
+							"retry": 2,
+							"retryIntervalInSeconds": 60,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "PostgreSqlV2Source",
+								"query": "SELECT * FROM public.okj_tarefas;",
+								"queryTimeout": "00:30:00"
+							},
+							"sink": {
+								"type": "ParquetSink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								},
+								"formatSettings": {
+									"type": "ParquetWriteSettings"
+								}
+							},
+							"enableStaging": false
+						},
+						"inputs": [
+							{
+								"referenceName": "Tabelas_tarefas_supabase_portal",
+								"type": "DatasetReference",
+								"parameters": {
+									"Nome_Tabela_SB": "okj_tarefas"
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "dw_tarefas",
+								"type": "DatasetReference",
+								"parameters": {
+									"Nome_Tabela": "stg_okj_tarefas.parquet"
+								}
+							}
+						]
+					},
+					{
+						"name": "Copy_Stg_okj_tarefas_prod",
+						"type": "Copy",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.01:30:00",
+							"retry": 2,
+							"retryIntervalInSeconds": 60,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "PostgreSqlV2Source",
+								"query": "SELECT * FROM public.okj_tarefas_prod;",
+								"queryTimeout": "00:30:00"
+							},
+							"sink": {
+								"type": "ParquetSink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								},
+								"formatSettings": {
+									"type": "ParquetWriteSettings"
+								}
+							},
+							"enableStaging": false
+						},
+						"inputs": [
+							{
+								"referenceName": "Tabelas_tarefas_supabase_portal",
+								"type": "DatasetReference",
+								"parameters": {
+									"Nome_Tabela_SB": "okj_tarefas_prod"
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "dw_tarefas",
+								"type": "DatasetReference",
+								"parameters": {
+									"Nome_Tabela": "stg_okj_tarefas_prod.parquet"
+								}
+							}
+						]
+					},
+					{
+						"name": "Copy_Stg_okj_tarefas_rcas",
+						"type": "Copy",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.01:30:00",
+							"retry": 2,
+							"retryIntervalInSeconds": 60,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "PostgreSqlV2Source",
+								"query": "SELECT * FROM public.okj_tarefas_rcas;",
+								"queryTimeout": "00:30:00"
+							},
+							"sink": {
+								"type": "ParquetSink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								},
+								"formatSettings": {
+									"type": "ParquetWriteSettings"
+								}
+							},
+							"enableStaging": false
+						},
+						"inputs": [
+							{
+								"referenceName": "Tabelas_tarefas_supabase_portal",
+								"type": "DatasetReference",
+								"parameters": {
+									"Nome_Tabela_SB": "okj_tarefas_rcas"
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "dw_tarefas",
+								"type": "DatasetReference",
+								"parameters": {
+									"Nome_Tabela": "stg_okj_tarefas_rcas.parquet"
+								}
+							}
+						]
+					},
+					{
+						"name": "Copy_Stg_okj_tarefas_cli",
+						"type": "Copy",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.01:30:00",
+							"retry": 2,
+							"retryIntervalInSeconds": 60,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "PostgreSqlV2Source",
+								"query": "SELECT * FROM public.okj_tarefas_cli;",
+								"queryTimeout": "00:30:00"
+							},
+							"sink": {
+								"type": "ParquetSink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								},
+								"formatSettings": {
+									"type": "ParquetWriteSettings"
+								}
+							},
+							"enableStaging": false
+						},
+						"inputs": [
+							{
+								"referenceName": "Tabelas_tarefas_supabase_portal",
+								"type": "DatasetReference",
+								"parameters": {
+									"Nome_Tabela_SB": "okj_tarefas_cli"
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "dw_tarefas",
+								"type": "DatasetReference",
+								"parameters": {
+									"Nome_Tabela": "stg_okj_tarefas_cli.parquet"
+								}
+							}
+						]
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"folder": {
+					"name": "tarefas"
+				},
+				"annotations": [],
+				"lastPublishTime": "2025-11-17T12:06:18Z"
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_tarefas_stg_portal_dyn')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "ForEach_Copy_Stg_Tarefas",
+						"type": "ForEach",
+						"dependsOn": [],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@pipeline().parameters.Tabelas",
+								"type": "Expression"
+							},
+							"isSequential": true,
+							"activities": [
+								{
+									"name": "Copy_Stg_Tarefa",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.01:30:00",
+										"retry": 2,
+										"retryIntervalInSeconds": 60,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"source": {
+											"type": "PostgreSqlV2Source",
+											"queryTimeout": "00:30:00"
+										},
+										"sink": {
+											"type": "ParquetSink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
+											},
+											"formatSettings": {
+												"type": "ParquetWriteSettings"
+											}
+										},
+										"enableStaging": false
+									},
+									"inputs": [
+										{
+											"referenceName": "Tabelas_tarefas_supabase_portal",
+											"type": "DatasetReference",
+											"parameters": {
+												"Nome_Tabela_SB": {
+													"value": "@item().Nome_Tabela_SB",
+													"type": "Expression"
+												}
+											}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "dw_tarefas",
+											"type": "DatasetReference",
+											"parameters": {
+												"Nome_Tabela": {
+													"value": "@concat('stg_', item().Nome_Tabela_SB, '.parquet')",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"Tabelas": {
+						"type": "Array",
+						"defaultValue": [
+							{
+								"Nome_Tabela_SB": "okj_tarefas"
+							},
+							{
+								"Nome_Tabela_SB": "okj_tarefas_prod"
+							},
+							{
+								"Nome_Tabela_SB": "okj_tarefas_rcas"
+							},
+							{
+								"Nome_Tabela_SB": "okj_tarefas_cli"
+							},
+							{
+								"Nome_Tabela_SB": "fv_cliente_rca"
+							}
+						]
+					}
+				},
+				"folder": {
+					"name": "tarefas"
+				},
+				"annotations": [],
+				"lastPublishTime": "2025-11-23T19:40:45Z"
+			},
+			"dependsOn": []
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/ds_oracle_dynamic')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -2120,1217 +3099,6 @@
 				},
 				"annotations": [],
 				"lastPublishTime": "2026-02-05T13:06:45Z"
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/ds_oracle_query_consulting')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/pl_fatopedidovenda_historico_oracle_adls')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "Lookup_Anomes_Historico",
-						"type": "Lookup",
-						"dependsOn": [],
-						"policy": {
-							"timeout": "0.12:00:00",
-							"retry": 1,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"source": {
-								"type": "OracleSource",
-								"oracleReaderQuery": {
-									"value": "@concat('SELECT TO_CHAR(MESES.MES, ''YYYYMM'') AS ANOMES_VENDA, TO_CHAR(MESES.MES + (FAIXAS.INICIO_DIA - 1), ''YYYYMMDD'') AS DATA_INICIO, TO_CHAR(CASE WHEN FAIXAS.INICIO_DIA = 1 THEN MESES.MES + 10 WHEN FAIXAS.INICIO_DIA = 11 THEN MESES.MES + 20 ELSE ADD_MONTHS(MESES.MES, 1) END, ''YYYYMMDD'') AS DATA_FIM_EXCLUSIVA, TO_CHAR(MESES.MES + (FAIXAS.INICIO_DIA - 1), ''YYYYMMDD'') AS ARQUIVO_ANOMES FROM (SELECT ADD_MONTHS(TO_DATE(''', pipeline().parameters.StartAnomes, ''', ''YYYYMM''), LEVEL - 1) AS MES FROM DUAL CONNECT BY ADD_MONTHS(TO_DATE(''', pipeline().parameters.StartAnomes, ''', ''YYYYMM''), LEVEL - 1) < TO_DATE(''', pipeline().parameters.EndAnomesExclusive, ''', ''YYYYMM'')) MESES CROSS JOIN (SELECT 1 AS INICIO_DIA FROM DUAL UNION ALL SELECT 11 AS INICIO_DIA FROM DUAL UNION ALL SELECT 21 AS INICIO_DIA FROM DUAL) FAIXAS ORDER BY 1, 2')",
-									"type": "Expression"
-								},
-								"partitionOption": "None"
-							},
-							"dataset": {
-								"referenceName": "ds_oracle_query_consulting",
-								"type": "DatasetReference",
-								"parameters": {}
-							},
-							"firstRowOnly": false
-						}
-					},
-					{
-						"name": "ForEach_Anomes",
-						"type": "ForEach",
-						"dependsOn": [
-							{
-								"activity": "Lookup_Anomes_Historico",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
-						"userProperties": [],
-						"typeProperties": {
-							"items": {
-								"value": "@activity('Lookup_Anomes_Historico').output.value",
-								"type": "Expression"
-							},
-							"isSequential": true,
-							"activities": [
-								{
-									"name": "Copy_Oracle_to_ADLS_Anomes",
-									"type": "Copy",
-									"dependsOn": [],
-									"policy": {
-										"timeout": "0.01:30:00",
-										"retry": 2,
-										"retryIntervalInSeconds": 60,
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [],
-									"typeProperties": {
-										"source": {
-											"type": "OracleSource",
-											"oracleReaderQuery": {
-												"value": "@concat('SELECT CAST(NUMEROPEDIDO AS NUMBER(19,0)) AS \"numeropedido\", CAST(NUMEROPEDIDORCA AS VARCHAR2(255)) AS \"numeropedidorca\", CAST(NUMEROCARREGAMENTO AS NUMBER(19,0)) AS \"numerocarregamento\", CAST(RCACABECALHO AS NUMBER(19,0)) AS \"rcacabecalho\", CAST(QUANTIDADEITENS AS NUMBER(19,0)) AS \"quantidadeitens\", CAST(CODIGORCAVENDA AS NUMBER(19,0)) AS \"codigorcavenda\", CAST(CODIGOCLIENTE AS NUMBER(19,0)) AS \"codigocliente\", CAST(CODIGOFILIAL AS VARCHAR2(5)) AS \"codigofilial\", CAST(CODIGOPRODUTO AS NUMBER(19,0)) AS \"codigoproduto\", CAST(CODIGOTIPOITEMVENDA AS VARCHAR2(1)) AS \"codigotipoitemvenda\", CAST(CODIGOEMITENTE AS NUMBER(19,0)) AS \"codigoemitente\", CAST(CODIGOFORNECEDOR AS NUMBER(19,0)) AS \"codigofornecedor\", DATAVENDA AS \"datavenda\", CAST(QUANTIDADE AS NUMBER(18,6)) AS \"quantidade\", CAST(VALORST AS NUMBER(18,6)) AS \"valorst\", CAST(PRECOVENDABASETOTAL AS NUMBER(18,6)) AS \"precovendabasetotal\", CAST(VALORUNITARIO AS NUMBER(18,6)) AS \"valorunitario\", CAST(VALORTOTAL AS NUMBER(18,6)) AS \"valortotal\", CAST(VALORUNITARIOBONIFICADO AS NUMBER(18,6)) AS \"valorunitariobonificado\", CAST(QUANTIDADEBONIFICADA AS NUMBER(18,6)) AS \"quantidadebonificada\", CAST(VALORUNITARIOTABELA AS NUMBER(18,6)) AS \"valorunitariotabela\", CAST(VALORUNITARIOCUSTO AS NUMBER(18,6)) AS \"valorunitariocusto\", CAST(PESOUNITARIOLIQUIDO AS NUMBER(18,6)) AS \"pesounitarioliquido\", CAST(PESOUNITARIOBRUTO AS NUMBER(18,6)) AS \"pesounitariobruto\", CAST(VOLUMEUNITARIO AS NUMBER(18,6)) AS \"volumeunitario\", CAST(QUANTIDADEUNITARIAMASTER AS NUMBER(18,6)) AS \"quantidadeunitariamaster\", CAST(QUANTIDADEMASTER AS NUMBER(18,6)) AS \"quantidademaster\", CAST(VALORFRETE AS NUMBER(18,6)) AS \"valorfrete\", CAST(VALOROUTRASDESPESAS AS NUMBER(18,6)) AS \"valoroutrasdespesas\", CAST(PERCENTUALCOMISSAO AS NUMBER(18,6)) AS \"percentualcomissao\", CAST(VALORPENDENTE AS NUMBER(18,6)) AS \"valorpendente\", CAST(NUMEROSEQUENCIALITEM AS NUMBER(19,0)) AS \"numerosequencialitem\", CAST(ANOMES_VENDA AS VARCHAR2(6)) AS \"anomes_venda\", CAST(VALORTOTALCUSTO AS NUMBER(18,6)) AS \"valortotalcusto\" FROM ', pipeline().parameters.SchemaName, '.OKJ_FATOPEDIDOVENDA_PBI WHERE DATAVENDA >= TO_DATE(''', item().DATA_INICIO, ''', ''YYYYMMDD'') AND DATAVENDA < TO_DATE(''', item().DATA_FIM_EXCLUSIVA, ''', ''YYYYMMDD'')')",
-												"type": "Expression"
-											},
-											"partitionOption": "None",
-											"queryTimeout": "00:30:00"
-										},
-										"sink": {
-											"type": "ParquetSink",
-											"storeSettings": {
-												"type": "AzureBlobFSWriteSettings"
-											},
-											"formatSettings": {
-												"type": "ParquetWriteSettings",
-												"compressionCodec": "snappy"
-											}
-										},
-										"enableStaging": false,
-										"translator": {
-											"type": "TabularTranslator",
-											"typeConversion": true,
-											"typeConversionSettings": {
-												"allowDataTruncation": true,
-												"treatBooleanAsNumber": false
-											}
-										}
-									},
-									"inputs": [
-										{
-											"referenceName": "ds_oracle_query_consulting",
-											"type": "DatasetReference",
-											"parameters": {}
-										}
-									],
-									"outputs": [
-										{
-											"referenceName": "dw_fatos_ofc",
-											"type": "DatasetReference",
-											"parameters": {
-												"tabela": "fatopedidovenda_pbi",
-												"anomes": {
-													"value": "@item().ARQUIVO_ANOMES",
-													"type": "Expression"
-												}
-											}
-										}
-									]
-								}
-							]
-						}
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"parameters": {
-					"SchemaName": {
-						"type": "string",
-						"defaultValue": "OKAJIMA"
-					},
-					"StartAnomes": {
-						"type": "string",
-						"defaultValue": "202101"
-					},
-					"EndAnomesExclusive": {
-						"type": "string",
-						"defaultValue": "202301"
-					}
-				},
-				"folder": {
-					"name": "fatos/historico_frio"
-				},
-				"annotations": [
-					"Historico frio Oracle -> ADLS no padrao da tabela fatopedidovenda_pbi"
-				]
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/ds_oracle_query_consulting')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/pl_fatopromocaodesconto_full_2026')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "Lookup_Anomes_2026",
-						"type": "Lookup",
-						"dependsOn": [],
-						"policy": {
-							"timeout": "0.12:00:00",
-							"retry": 1,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"source": {
-								"type": "OracleSource",
-								"oracleReaderQuery": {
-									"value": "@concat('SELECT DISTINCT CAST(ANOMES_VENDA AS VARCHAR2(6)) AS ANOMES_VENDA FROM ', pipeline().parameters.SchemaName, '.OKJ_FATOPROMOCAODESCONTO_PBI WHERE ANOMES_VENDA >= ''', pipeline().parameters.StartAnomes, ''' AND ANOMES_VENDA < ''', pipeline().parameters.EndAnomesExclusive, ''' ORDER BY 1')",
-									"type": "Expression"
-								},
-								"partitionOption": "None"
-							},
-							"dataset": {
-								"referenceName": "ds_oracle_query_consulting",
-								"type": "DatasetReference",
-								"parameters": {}
-							},
-							"firstRowOnly": false
-						}
-					},
-					{
-						"name": "ForEach_Anomes",
-						"type": "ForEach",
-						"dependsOn": [
-							{
-								"activity": "Lookup_Anomes_2026",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
-						"userProperties": [],
-						"typeProperties": {
-							"items": {
-								"value": "@activity('Lookup_Anomes_2026').output.value",
-								"type": "Expression"
-							},
-							"isSequential": true,
-							"activities": [
-								{
-									"name": "Delete_Anomes_File",
-									"type": "Delete",
-									"dependsOn": [],
-									"policy": {
-										"timeout": "0.12:00:00",
-										"retry": 1,
-										"retryIntervalInSeconds": 30,
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [],
-									"typeProperties": {
-										"dataset": {
-											"referenceName": "ds_adls_dynamic_okj",
-											"type": "DatasetReference",
-											"parameters": {
-												"Directory": {
-													"value": "@concat(pipeline().parameters.SinkDirectoryRoot, '/fatopromocaodesconto_pbi')",
-													"type": "Expression"
-												},
-												"FileName": {
-													"value": "@concat('okj_fatopromocaodesconto_pbi_', item().ANOMES_VENDA, '.parquet')",
-													"type": "Expression"
-												}
-											}
-										},
-										"enableLogging": false,
-										"storeSettings": {
-											"type": "AzureBlobFSWriteSettings",
-											"recursive": true
-										}
-									}
-								},
-								{
-									"name": "Copy_Oracle_to_ADLS_Anomes",
-									"type": "Copy",
-									"dependsOn": [
-										{
-											"activity": "Delete_Anomes_File",
-											"dependencyConditions": [
-												"Succeeded"
-											]
-										}
-									],
-									"policy": {
-										"timeout": "0.01:30:00",
-										"retry": 2,
-										"retryIntervalInSeconds": 60,
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [],
-									"typeProperties": {
-										"source": {
-											"type": "OracleSource",
-											"oracleReaderQuery": {
-												"value": "@concat('SELECT * FROM ', pipeline().parameters.SchemaName, '.OKJ_FATOPROMOCAODESCONTO_PBI WHERE DATAVENDA >= TO_DATE(''', item().ANOMES_VENDA, ''', ''YYYYMM'') AND DATAVENDA < ADD_MONTHS(TO_DATE(''', item().ANOMES_VENDA, ''', ''YYYYMM''), 1)')",
-												"type": "Expression"
-											},
-											"partitionOption": "None",
-											"queryTimeout": "00:30:00"
-										},
-										"sink": {
-											"type": "ParquetSink",
-											"storeSettings": {
-												"type": "AzureBlobFSWriteSettings"
-											},
-											"formatSettings": {
-												"type": "ParquetWriteSettings",
-												"compressionCodec": "snappy"
-											}
-										},
-										"enableStaging": false,
-										"translator": {
-											"type": "TabularTranslator",
-											"typeConversion": true,
-											"typeConversionSettings": {
-												"allowDataTruncation": true,
-												"treatBooleanAsNumber": false
-											}
-										}
-									},
-									"inputs": [
-										{
-											"referenceName": "ds_oracle_query_consulting",
-											"type": "DatasetReference",
-											"parameters": {}
-										}
-									],
-									"outputs": [
-										{
-											"referenceName": "ds_adls_dynamic_okj",
-											"type": "DatasetReference",
-											"parameters": {
-												"Directory": {
-													"value": "@concat(pipeline().parameters.SinkDirectoryRoot, '/fatopromocaodesconto_pbi')",
-													"type": "Expression"
-												},
-												"FileName": {
-													"value": "@concat('okj_fatopromocaodesconto_pbi_', item().ANOMES_VENDA, '.parquet')",
-													"type": "Expression"
-												}
-											}
-										}
-									]
-								}
-							]
-						}
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"parameters": {
-					"SchemaName": {
-						"type": "string",
-						"defaultValue": "OKAJIMA"
-					},
-					"SinkDirectoryRoot": {
-						"type": "string",
-						"defaultValue": "fatos"
-					},
-					"StartAnomes": {
-						"type": "string",
-						"defaultValue": "202601"
-					},
-					"EndAnomesExclusive": {
-						"type": "string",
-						"defaultValue": "202701"
-					}
-				},
-				"folder": {
-					"name": "fatopromocaodesconto"
-				},
-				"annotations": []
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/ds_oracle_query_consulting')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/pl_fatopromocaodesconto_incremental')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "Set_Anomes_List",
-						"type": "SetVariable",
-						"dependsOn": [],
-						"policy": {
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"variableName": "anomes_to_process",
-							"value": {
-								"value": "@if(greater(length(pipeline().parameters.AnomesList), 0), pipeline().parameters.AnomesList, createArray(convertFromUtc(utcNow(), 'E. South America Standard Time', 'yyyyMM'), formatDateTime(addToTime(convertFromUtc(utcNow(), 'E. South America Standard Time', 'yyyy-MM-ddTHH:mm:ss'), -1, 'Month'), 'yyyyMM')))",
-								"type": "Expression"
-							}
-						}
-					},
-					{
-						"name": "ForEach_Anomes",
-						"type": "ForEach",
-						"dependsOn": [
-							{
-								"activity": "Set_Anomes_List",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
-						"userProperties": [],
-						"typeProperties": {
-							"items": {
-								"value": "@variables('anomes_to_process')",
-								"type": "Expression"
-							},
-							"isSequential": true,
-							"activities": [
-								{
-									"name": "Delete_Anomes_File",
-									"type": "Delete",
-									"dependsOn": [],
-									"policy": {
-										"timeout": "0.12:00:00",
-										"retry": 1,
-										"retryIntervalInSeconds": 30,
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [],
-									"typeProperties": {
-										"dataset": {
-											"referenceName": "ds_adls_dynamic_okj",
-											"type": "DatasetReference",
-											"parameters": {
-												"Directory": {
-													"value": "@concat(pipeline().parameters.SinkDirectoryRoot, '/fatopromocaodesconto_pbi')",
-													"type": "Expression"
-												},
-												"FileName": {
-													"value": "@concat('okj_fatopromocaodesconto_pbi_', item(), '.parquet')",
-													"type": "Expression"
-												}
-											}
-										},
-										"enableLogging": false,
-										"storeSettings": {
-											"type": "AzureBlobFSWriteSettings",
-											"recursive": true
-										}
-									}
-								},
-								{
-									"name": "Copy_Oracle_to_ADLS_Anomes",
-									"type": "Copy",
-									"dependsOn": [
-										{
-											"activity": "Delete_Anomes_File",
-											"dependencyConditions": [
-												"Succeeded"
-											]
-										}
-									],
-									"policy": {
-										"timeout": "0.01:30:00",
-										"retry": 2,
-										"retryIntervalInSeconds": 60,
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [],
-									"typeProperties": {
-										"source": {
-											"type": "OracleSource",
-											"oracleReaderQuery": {
-												"value": "@concat('SELECT * FROM ', pipeline().parameters.SchemaName, '.OKJ_FATOPROMOCAODESCONTO_PBI WHERE DATAVENDA >= TO_DATE(''', item(), ''', ''YYYYMM'') AND DATAVENDA < ADD_MONTHS(TO_DATE(''', item(), ''', ''YYYYMM''), 1)')",
-												"type": "Expression"
-											},
-											"partitionOption": "None",
-											"queryTimeout": "00:30:00"
-										},
-										"sink": {
-											"type": "ParquetSink",
-											"storeSettings": {
-												"type": "AzureBlobFSWriteSettings"
-											},
-											"formatSettings": {
-												"type": "ParquetWriteSettings",
-												"compressionCodec": "snappy"
-											}
-										},
-										"enableStaging": false,
-										"translator": {
-											"type": "TabularTranslator",
-											"typeConversion": true,
-											"typeConversionSettings": {
-												"allowDataTruncation": true,
-												"treatBooleanAsNumber": false
-											}
-										}
-									},
-									"inputs": [
-										{
-											"referenceName": "ds_oracle_query_consulting",
-											"type": "DatasetReference",
-											"parameters": {}
-										}
-									],
-									"outputs": [
-										{
-											"referenceName": "ds_adls_dynamic_okj",
-											"type": "DatasetReference",
-											"parameters": {
-												"Directory": {
-													"value": "@concat(pipeline().parameters.SinkDirectoryRoot, '/fatopromocaodesconto_pbi')",
-													"type": "Expression"
-												},
-												"FileName": {
-													"value": "@concat('okj_fatopromocaodesconto_pbi_', item(), '.parquet')",
-													"type": "Expression"
-												}
-											}
-										}
-									]
-								}
-							]
-						}
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"parameters": {
-					"SchemaName": {
-						"type": "string",
-						"defaultValue": "OKAJIMA"
-					},
-					"SinkDirectoryRoot": {
-						"type": "string",
-						"defaultValue": "fatos"
-					},
-					"AnomesList": {
-						"type": "array",
-						"defaultValue": []
-					}
-				},
-				"variables": {
-					"anomes_to_process": {
-						"type": "Array"
-					}
-				},
-				"folder": {
-					"name": "fatopromocaodesconto"
-				},
-				"annotations": []
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/ds_oracle_query_consulting')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/pl_fatos')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "ForEach_Table",
-						"type": "ForEach",
-						"dependsOn": [],
-						"userProperties": [],
-						"typeProperties": {
-							"items": {
-								"value": "@variables('table_configurations')",
-								"type": "Expression"
-							},
-							"isSequential": false,
-							"activities": [
-								{
-									"name": "Switch_Load_Mode",
-									"type": "Switch",
-									"dependsOn": [],
-									"userProperties": [],
-									"typeProperties": {
-										"on": {
-											"value": "@concat(item().loadType, '|', toLower(string(item().usePublicationControl)))",
-											"type": "Expression"
-										},
-										"cases": [
-											{
-												"value": "full|false",
-												"activities": [
-													{
-														"name": "Delete_Full_Load_Folder",
-														"type": "Delete",
-														"dependsOn": [],
-														"policy": {
-															"timeout": "0.12:00:00",
-															"retry": 1,
-															"retryIntervalInSeconds": 30,
-															"secureOutput": false,
-															"secureInput": false
-														},
-														"userProperties": [],
-														"typeProperties": {
-															"dataset": {
-																"referenceName": "dw_fatos_ofc_full",
-																"type": "DatasetReference",
-																"parameters": {
-																	"tabela": {
-																		"value": "@item().tableName",
-																		"type": "Expression"
-																	}
-																}
-															},
-															"enableLogging": false,
-															"storeSettings": {
-																"type": "AzureBlobFSWriteSettings",
-																"recursive": true
-															}
-														}
-													},
-													{
-														"name": "Copy_Full_Load",
-														"type": "Copy",
-														"dependsOn": [
-															{
-																"activity": "Delete_Full_Load_Folder",
-																"dependencyConditions": [
-																	"Succeeded"
-																]
-															}
-														],
-														"policy": {
-															"timeout": "0.12:00:00",
-															"retry": 1,
-															"retryIntervalInSeconds": 30,
-															"secureOutput": false,
-															"secureInput": false
-														},
-														"userProperties": [],
-														"typeProperties": {
-															"source": {
-																"type": "PostgreSqlV2Source",
-																"query": {
-																	"value": "@concat('SELECT * FROM public.', item().tableName)",
-																	"type": "Expression"
-																}
-															},
-															"sink": {
-																"type": "ParquetSink",
-																"storeSettings": {
-																	"type": "AzureBlobFSWriteSettings"
-																},
-																"formatSettings": {
-																	"type": "ParquetWriteSettings"
-																}
-															},
-															"enableStaging": false
-														},
-														"inputs": [
-															{
-																"referenceName": "Tabelas_fatos_supabase",
-																"type": "DatasetReference",
-																"parameters": {
-																	"tabela": {
-																		"value": "@item().tableName",
-																		"type": "Expression"
-																	}
-																}
-															}
-														],
-														"outputs": [
-															{
-																"referenceName": "dw_fatos_ofc_full",
-																"type": "DatasetReference",
-																"parameters": {
-																	"tabela": {
-																		"value": "@item().tableName",
-																		"type": "Expression"
-																	}
-																}
-															}
-														]
-													}
-												]
-											},
-											{
-												"value": "incremental|true",
-												"activities": [
-													{
-														"name": "Lookup_Publication_State",
-														"type": "Lookup",
-														"dependsOn": [],
-														"policy": {
-															"timeout": "0.12:00:00",
-															"retry": 0,
-															"retryIntervalInSeconds": 30,
-															"secureOutput": false,
-															"secureInput": false
-														},
-														"userProperties": [],
-														"typeProperties": {
-															"source": {
-																"type": "PostgreSqlV2Source",
-																"query": {
-																	"value": "@concat('SELECT e.entity_name, COALESCE(p.status, ''MISSING'') AS status, COALESCE(p.publication_version, 0) AS publication_version, p.run_id, p.target_ref, COALESCE(c.last_consumed_version, 0) AS last_consumed_version, CASE WHEN p.status = ''SUCCESS'' AND COALESCE(p.publication_version, 0) > COALESCE(c.last_consumed_version, 0) THEN 1 ELSE 0 END AS should_copy FROM (SELECT ''', item().entityName, '''::text AS entity_name) e LEFT JOIN public.etl_publication_control p ON p.entity_name = e.entity_name LEFT JOIN public.etl_consumer_control c ON c.consumer_name = ''adf_powerbi'' AND c.entity_name = e.entity_name')",
-																	"type": "Expression"
-																}
-															},
-															"dataset": {
-																"referenceName": "ds_supabase_etl_control",
-																"type": "DatasetReference",
-																"parameters": {}
-															},
-															"firstRowOnly": true
-														}
-													},
-													{
-														"name": "Execute_Incremental_Load_Pipeline",
-														"type": "ExecutePipeline",
-														"dependsOn": [
-															{
-																"activity": "Lookup_Publication_State",
-																"dependencyConditions": [
-																	"Succeeded"
-																]
-															}
-														],
-														"policy": {
-															"secureInput": false
-														},
-														"userProperties": [],
-														"typeProperties": {
-															"pipeline": {
-																"referenceName": "pl_fatos_process_incremental_partitions",
-																"type": "PipelineReference"
-															},
-															"waitOnCompletion": true,
-															"parameters": {
-																"tableName": {
-																	"value": "@item().tableName",
-																	"type": "Expression"
-																},
-																"anomesColumn": {
-																	"value": "@item().anomesColumn",
-																	"type": "Expression"
-																},
-																"anomesList": {
-																	"value": "@if(equals(string(activity('Lookup_Publication_State').output.firstRow.should_copy), '1'), split(activity('Lookup_Publication_State').output.firstRow.target_ref, ','), json('[]'))",
-																	"type": "Expression"
-																}
-															}
-														}
-													},
-													{
-														"name": "Lookup_Update_Consumer_Control",
-														"type": "Lookup",
-														"dependsOn": [
-															{
-																"activity": "Execute_Incremental_Load_Pipeline",
-																"dependencyConditions": [
-																	"Succeeded"
-																]
-															}
-														],
-														"policy": {
-															"timeout": "0.12:00:00",
-															"retry": 0,
-															"retryIntervalInSeconds": 30,
-															"secureOutput": false,
-															"secureInput": false
-														},
-														"userProperties": [],
-														"typeProperties": {
-															"source": {
-																"type": "PostgreSqlV2Source",
-																"query": {
-																	"value": "@if(equals(string(activity('Lookup_Publication_State').output.firstRow.should_copy), '1'), concat('SELECT public.sp_atualizar_etl_consumer_control(''adf_powerbi'', ''', item().entityName, ''', ', string(activity('Lookup_Publication_State').output.firstRow.publication_version), ', ''', activity('Lookup_Publication_State').output.firstRow.run_id, ''', ''SUCCESS'') AS last_consumed_version'), 'SELECT 0 AS last_consumed_version')",
-																	"type": "Expression"
-																}
-															},
-															"dataset": {
-																"referenceName": "ds_supabase_etl_consumer_control",
-																"type": "DatasetReference",
-																"parameters": {}
-															},
-															"firstRowOnly": true
-														}
-													}
-												]
-											},
-											{
-												"value": "incremental|false",
-												"activities": [
-													{
-														"name": "Lookup_Get_Anomes_Legacy",
-														"type": "Lookup",
-														"dependsOn": [],
-														"policy": {
-															"timeout": "0.12:00:00",
-															"retry": 0,
-															"retryIntervalInSeconds": 30,
-															"secureOutput": false,
-															"secureInput": false
-														},
-														"userProperties": [],
-														"typeProperties": {
-															"source": {
-																"type": "PostgreSqlV2Source",
-																"query": {
-																	"value": "@concat('SELECT TO_CHAR(datum, ''YYYYMM'') AS anomes FROM generate_series(DATE_TRUNC(''month'', CURRENT_DATE) - (', string(sub(item().monthsToProcess, 1)), ' || '' months'')::interval, DATE_TRUNC(''month'', CURRENT_DATE), ''1 month'') AS datum')",
-																	"type": "Expression"
-																}
-															},
-															"dataset": {
-																"referenceName": "ds_controle_meses_incrementais",
-																"type": "DatasetReference",
-																"parameters": {}
-															},
-															"firstRowOnly": false
-														}
-													},
-													{
-														"name": "Execute_Incremental_Load_Pipeline_Legacy",
-														"type": "ExecutePipeline",
-														"dependsOn": [
-															{
-																"activity": "Lookup_Get_Anomes_Legacy",
-																"dependencyConditions": [
-																	"Succeeded"
-																]
-															}
-														],
-														"policy": {
-															"secureInput": false
-														},
-														"userProperties": [],
-														"typeProperties": {
-															"pipeline": {
-																"referenceName": "pl_fatos_process_incremental_partitions",
-																"type": "PipelineReference"
-															},
-															"waitOnCompletion": true,
-															"parameters": {
-																"tableName": {
-																	"value": "@item().tableName",
-																	"type": "Expression"
-																},
-																"anomesColumn": {
-																	"value": "@item().anomesColumn",
-																	"type": "Expression"
-																},
-																"anomesList": {
-																	"value": "@activity('Lookup_Get_Anomes_Legacy').output.value",
-																	"type": "Expression"
-																}
-															}
-														}
-													}
-												]
-											}
-										]
-									}
-								}
-							]
-						}
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"variables": {
-					"table_configurations": {
-						"type": "Array",
-						"defaultValue": [
-							{
-								"tableName": "fatofaturamento_pbi",
-								"entityName": "fatofaturamento_pbi",
-								"anomesColumn": "anomes_faturamento",
-								"monthsToProcess": 2,
-								"loadType": "incremental",
-								"usePublicationControl": true
-							},
-							{
-								"tableName": "fatodevolucao_pbi",
-								"entityName": "fatodevolucao_pbi",
-								"anomesColumn": "anomes_devolucao",
-								"monthsToProcess": 2,
-								"loadType": "incremental",
-								"usePublicationControl": true
-							},
-							{
-								"tableName": "fatopedidovenda_pbi",
-								"entityName": "fatopedidovenda_pbi",
-								"anomesColumn": "anomes_venda",
-								"monthsToProcess": 2,
-								"loadType": "incremental",
-								"usePublicationControl": true
-							}
-						]
-					}
-				},
-				"folder": {
-					"name": "fatos"
-				},
-				"annotations": [],
-				"lastPublishTime": "2026-02-02T14:26:03Z"
-			},
-			"dependsOn": []
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/pl_fatos_copy1')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "ForEach_Table",
-						"type": "ForEach",
-						"dependsOn": [],
-						"userProperties": [],
-						"typeProperties": {
-							"items": {
-								"value": "@variables('table_configurations')",
-								"type": "Expression"
-							},
-							"isSequential": false,
-							"activities": [
-								{
-									"name": "If_Load_Type",
-									"type": "IfCondition",
-									"dependsOn": [],
-									"userProperties": [],
-									"typeProperties": {
-										"expression": {
-											"value": "@equals(item().loadType, 'full')",
-											"type": "Expression"
-										},
-										"ifFalseActivities": [
-											{
-												"name": "Lookup_Get_Anomes",
-												"type": "Lookup",
-												"dependsOn": [],
-												"policy": {
-													"timeout": "0.12:00:00",
-													"retry": 0,
-													"retryIntervalInSeconds": 30,
-													"secureOutput": false,
-													"secureInput": false
-												},
-												"userProperties": [],
-												"typeProperties": {
-													"source": {
-														"type": "PostgreSqlV2Source",
-														"query": {
-															"value": "@concat('SELECT TO_CHAR(datum, ''YYYYMM'') AS anomes FROM generate_series(DATE_TRUNC(''month'', CURRENT_DATE) - (', string(sub(item().monthsToProcess, 1)), ' || '' months'')::interval, DATE_TRUNC(''month'', CURRENT_DATE), ''1 month'') AS datum')",
-															"type": "Expression"
-														}
-													},
-													"dataset": {
-														"referenceName": "ds_controle_meses_incrementais",
-														"type": "DatasetReference",
-														"parameters": {}
-													},
-													"firstRowOnly": false
-												}
-											},
-											{
-												"name": "Execute_Incremental_Load_Pipeline",
-												"type": "ExecutePipeline",
-												"dependsOn": [
-													{
-														"activity": "Lookup_Get_Anomes",
-														"dependencyConditions": [
-															"Succeeded"
-														]
-													}
-												],
-												"policy": {
-													"secureInput": false
-												},
-												"userProperties": [],
-												"typeProperties": {
-													"pipeline": {
-														"referenceName": "pl_fatos_process_incremental_partitions",
-														"type": "PipelineReference"
-													},
-													"waitOnCompletion": true,
-													"parameters": {
-														"tableName": {
-															"value": "@item().tableName",
-															"type": "Expression"
-														},
-														"anomesColumn": {
-															"value": "@item().anomesColumn",
-															"type": "Expression"
-														},
-														"anomesList": {
-															"value": "@activity('Lookup_Get_Anomes').output.value",
-															"type": "Expression"
-														}
-													}
-												}
-											}
-										],
-										"ifTrueActivities": [
-											{
-												"name": "Delete_Full_Load_Folder",
-												"type": "Delete",
-												"dependsOn": [],
-												"policy": {
-													"timeout": "0.12:00:00",
-													"retry": 1,
-													"retryIntervalInSeconds": 30,
-													"secureOutput": false,
-													"secureInput": false
-												},
-												"userProperties": [],
-												"typeProperties": {
-													"dataset": {
-														"referenceName": "dw_fatos_ofc_full",
-														"type": "DatasetReference",
-														"parameters": {
-															"tabela": {
-																"value": "@item().tableName",
-																"type": "Expression"
-															}
-														}
-													},
-													"enableLogging": false,
-													"storeSettings": {
-														"type": "AzureBlobFSWriteSettings",
-														"recursive": true
-													}
-												}
-											},
-											{
-												"name": "Copy_Full_Load",
-												"type": "Copy",
-												"dependsOn": [
-													{
-														"activity": "Delete_Full_Load_Folder",
-														"dependencyConditions": [
-															"Succeeded"
-														]
-													}
-												],
-												"policy": {
-													"timeout": "0.12:00:00",
-													"retry": 1,
-													"retryIntervalInSeconds": 30,
-													"secureOutput": false,
-													"secureInput": false
-												},
-												"userProperties": [],
-												"typeProperties": {
-													"source": {
-														"type": "PostgreSqlV2Source",
-														"query": {
-															"value": "@concat('SELECT * FROM public.', item().tableName)",
-															"type": "Expression"
-														}
-													},
-													"sink": {
-														"type": "ParquetSink",
-														"storeSettings": {
-															"type": "AzureBlobFSWriteSettings"
-														},
-														"formatSettings": {
-															"type": "ParquetWriteSettings"
-														}
-													},
-													"enableStaging": false
-												},
-												"inputs": [
-													{
-														"referenceName": "Tabelas_fatos_supabase",
-														"type": "DatasetReference",
-														"parameters": {
-															"tabela": {
-																"value": "@item().tableName",
-																"type": "Expression"
-															}
-														}
-													}
-												],
-												"outputs": [
-													{
-														"referenceName": "dw_fatos_ofc_full",
-														"type": "DatasetReference",
-														"parameters": {
-															"tabela": {
-																"value": "@item().tableName",
-																"type": "Expression"
-															}
-														}
-													}
-												]
-											}
-										]
-									}
-								}
-							]
-						}
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"variables": {
-					"table_configurations": {
-						"type": "Array",
-						"defaultValue": [
-							{
-								"tableName": "fatofaturamento_pbi",
-								"anomesColumn": "anomes_faturamento",
-								"monthsToProcess": 1,
-								"loadType": "incremental"
-							},
-							{
-								"tableName": "fatodevolucao_pbi",
-								"anomesColumn": "anomes_devolucao",
-								"monthsToProcess": 1,
-								"loadType": "incremental"
-							},
-							{
-								"tableName": "fatopedidovenda_pbi",
-								"anomesColumn": "anomes_venda",
-								"monthsToProcess": 1,
-								"loadType": "incremental"
-							}
-						]
-					}
-				},
-				"folder": {
-					"name": "fatos/Backup"
-				},
-				"annotations": [],
-				"lastPublishTime": "2026-02-02T14:26:03Z"
-			},
-			"dependsOn": []
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/pl_fatotabelapreco_pbi')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"description": "LEGADO - substituido por pl_tabelas_preco_pbi. Manter fora dos triggers de producao.",
-				"activities": [
-					{
-						"name": "Copy_Oracle_to_ADLS",
-						"type": "Copy",
-						"dependsOn": [],
-						"policy": {
-							"timeout": "0.01:30:00",
-							"retry": 2,
-							"retryIntervalInSeconds": 60,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"source": {
-								"type": "OracleSource",
-								"oracleReaderQuery": {
-									"value": "@concat('SELECT * FROM ', pipeline().parameters.SchemaName, '.OKJ_FATOTABELAPRECO_PBI WHERE CODIGOREGIAO IN (70) AND PRECOTABELA IS NOT NULL')",
-									"type": "Expression"
-								},
-								"partitionOption": "None",
-								"queryTimeout": "00:30:00"
-							},
-							"sink": {
-								"type": "ParquetSink",
-								"storeSettings": {
-									"type": "AzureBlobFSWriteSettings"
-								},
-								"formatSettings": {
-									"type": "ParquetWriteSettings",
-									"compressionCodec": "snappy"
-								}
-							},
-							"enableStaging": false,
-							"translator": {
-								"type": "TabularTranslator",
-								"typeConversion": true,
-								"typeConversionSettings": {
-									"allowDataTruncation": true,
-									"treatBooleanAsNumber": false
-								}
-							}
-						},
-						"inputs": [
-							{
-								"referenceName": "ds_oracle_query_consulting",
-								"type": "DatasetReference",
-								"parameters": {}
-							}
-						],
-						"outputs": [
-							{
-								"referenceName": "ds_adls_dynamic_okj",
-								"type": "DatasetReference",
-								"parameters": {
-									"Directory": {
-										"value": "@concat(pipeline().parameters.SinkDirectoryRoot, '/', toLower(replace('OKJ_FATOTABELAPRECO_PBI', 'OKJ_', '')))",
-										"type": "Expression"
-									},
-									"FileName": {
-										"value": "@concat(toLower('OKJ_FATOTABELAPRECO_PBI'), '.parquet')",
-										"type": "Expression"
-									}
-								}
-							}
-						]
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"parameters": {
-					"SchemaName": {
-						"type": "string",
-						"defaultValue": "OKAJIMA"
-					},
-					"SinkDirectoryRoot": {
-						"type": "string",
-						"defaultValue": "fatos"
-					}
-				},
-				"folder": {
-					"name": "fatotabelapreco"
-				},
-				"annotations": [
-					"LEGADO_NAO_USAR_PRODUCAO",
-					"SUBSTITUIDO_POR_PL_TABELAS_PRECO_PBI"
-				],
-				"lastPublishTime": "2026-02-06T13:24:43Z"
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/datasets/ds_oracle_query_consulting')]"

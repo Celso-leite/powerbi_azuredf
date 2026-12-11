@@ -27,7 +27,15 @@
 			"type": "secureString",
 			"metadata": "Cadeia de caracteres segura para 'password' de 'PostgreSupabase_rodada_negocio'"
 		},
+		"DataLake_BEES_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://stokajimabees.dfs.core.windows.net/"
+		},
 		"DataLake_Oracle_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://datalakeokajimapbi.dfs.core.windows.net/"
+		},
+		"DataLake_Powerbi_MI_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "https://datalakeokajimapbi.dfs.core.windows.net/"
 		},
@@ -80,6 +88,184 @@
 		"factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
 	},
 	"resources": [
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_bees_export')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Espelhar_pastas",
+						"type": "ForEach",
+						"dependsOn": [],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@pipeline().parameters.pastas",
+								"type": "Expression"
+							},
+							"isSequential": false,
+							"batchCount": 3,
+							"activities": [
+								{
+									"name": "Copiar_pasta",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.02:00:00",
+										"retry": 2,
+										"retryIntervalInSeconds": 60,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [
+										{
+											"name": "Pasta",
+											"value": "@{item()}"
+										}
+									],
+									"typeProperties": {
+										"source": {
+											"type": "BinarySource",
+											"storeSettings": {
+												"type": "AzureBlobFSReadSettings",
+												"recursive": true,
+												"modifiedDatetimeStart": {
+													"value": "@if(pipeline().parameters.carga_completa, '2000-01-01T00:00:00Z', formatDateTime(addHours(utcNow(), mul(-1, pipeline().parameters.horas_janela)), 'yyyy-MM-ddTHH:mm:ssZ'))",
+													"type": "Expression"
+												}
+											}
+										},
+										"sink": {
+											"type": "BinarySink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings",
+												"copyBehavior": "PreserveHierarchy"
+											}
+										},
+										"enableStaging": false,
+										"skipErrorFile": {
+											"dataInconsistency": false
+										},
+										"validateDataConsistency": true
+									},
+									"inputs": [
+										{
+											"referenceName": "ds_bees_origem_binario",
+											"type": "DatasetReference",
+											"parameters": {
+												"Pasta": {
+													"value": "@item()",
+													"type": "Expression"
+												}
+											}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "ds_bees_destino_binario",
+											"type": "DatasetReference",
+											"parameters": {
+												"Pasta": {
+													"value": "@item()",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								}
+							]
+						}
+					},
+					{
+						"name": "Gravar_pronto",
+						"type": "Copy",
+						"dependsOn": [
+							{
+								"activity": "Espelhar_pastas",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.02:00:00",
+							"retry": 2,
+							"retryIntervalInSeconds": 60,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "PostgreSqlV2Source",
+								"query": {
+									"value": "SELECT to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS carga_utc, '@{pipeline().RunId}' AS run_id, @{if(pipeline().parameters.carga_completa, 'true', 'false')} AS carga_completa",
+									"type": "Expression"
+								}
+							},
+							"sink": {
+								"type": "JsonSink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								},
+								"formatSettings": {
+									"type": "JsonWriteSettings",
+									"filePattern": "setOfObjects"
+								}
+							},
+							"enableStaging": false
+						},
+						"inputs": [
+							{
+								"referenceName": "ds_controle_meses_incrementais",
+								"type": "DatasetReference",
+								"parameters": {}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "ds_bees_pronto_json",
+								"type": "DatasetReference",
+								"parameters": {}
+							}
+						]
+					}
+				],
+				"concurrency": 1,
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"pastas": {
+						"type": "array",
+						"defaultValue": [
+							"fatos",
+							"dimensoes",
+							"metas"
+						]
+					},
+					"carga_completa": {
+						"type": "bool",
+						"defaultValue": false
+					},
+					"horas_janela": {
+						"type": "int",
+						"defaultValue": 26
+					}
+				},
+				"folder": {
+					"name": "bees"
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_controle_meses_incrementais')]",
+				"[concat(variables('factoryId'), '/datasets/ds_bees_pronto_json')]",
+				"[concat(variables('factoryId'), '/datasets/ds_bees_origem_binario')]",
+				"[concat(variables('factoryId'), '/datasets/ds_bees_destino_binario')]"
+			]
+		},
 		{
 			"name": "[concat(parameters('factoryName'), '/pl_campanha_extra')]",
 			"type": "Microsoft.DataFactory/factories/pipelines",
@@ -7604,6 +7790,101 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/ds_bees_destino_binario')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "DataLake_BEES",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"Pasta": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "bees"
+				},
+				"annotations": [],
+				"type": "Binary",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"folderPath": {
+							"value": "@dataset().Pasta",
+							"type": "Expression"
+						},
+						"fileSystem": "bees-export"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/DataLake_BEES')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_bees_origem_binario')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "DataLake_Powerbi_MI",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"Pasta": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "bees"
+				},
+				"annotations": [],
+				"type": "Binary",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"folderPath": {
+							"value": "@dataset().Pasta",
+							"type": "Expression"
+						},
+						"fileSystem": "powerbi"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/DataLake_Powerbi_MI')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_bees_pronto_json')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "DataLake_BEES",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "bees"
+				},
+				"annotations": [],
+				"type": "Json",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": "_pronto.json",
+						"fileSystem": "bees-export"
+					}
+				},
+				"schema": {}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/DataLake_BEES')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/ds_controle_meses_incrementais')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -8550,6 +8831,20 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/DataLake_BEES')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Gravação do espelhamento no container bees-export.",
+				"annotations": [],
+				"type": "AzureBlobFS",
+				"typeProperties": {
+					"url": "[parameters('DataLake_BEES_properties_typeProperties_url')]"
+				}
+			},
+			"dependsOn": []
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/DataLake_Oracle')]",
 			"type": "Microsoft.DataFactory/factories/linkedServices",
 			"apiVersion": "2018-06-01",
@@ -8563,6 +8858,20 @@
 						"type": "SecureString",
 						"value": "[parameters('DataLake_Oracle_accountKey')]"
 					}
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/DataLake_Powerbi_MI')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Leitura do container powerbi para o espelhamento BEES.",
+				"annotations": [],
+				"type": "AzureBlobFS",
+				"typeProperties": {
+					"url": "[parameters('DataLake_Powerbi_MI_properties_typeProperties_url')]"
 				}
 			},
 			"dependsOn": []
@@ -8704,6 +9013,44 @@
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/pipelines/pl_relatorios_winthor_oracle_adls')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/Trigger_bees')]",
+			"type": "Microsoft.DataFactory/factories/triggers",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"runtimeState": "Stopped",
+				"pipelines": [
+					{
+						"pipelineReference": {
+							"referenceName": "pl_bees_export",
+							"type": "PipelineReference"
+						},
+						"parameters": {}
+					}
+				],
+				"type": "ScheduleTrigger",
+				"typeProperties": {
+					"recurrence": {
+						"frequency": "Day",
+						"interval": 1,
+						"startTime": "2026-12-10T03:00:00",
+						"timeZone": "E. South America Standard Time",
+						"schedule": {
+							"minutes": [
+								0
+							],
+							"hours": [
+								3
+							]
+						}
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/pl_bees_export')]"
 			]
 		},
 		{

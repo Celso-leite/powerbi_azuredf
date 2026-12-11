@@ -27,7 +27,15 @@
 			"type": "secureString",
 			"metadata": "Cadeia de caracteres segura para 'password' de 'PostgreSupabase_rodada_negocio'"
 		},
+		"DataLake_BEES_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://stokajimabees.dfs.core.windows.net/"
+		},
 		"DataLake_Oracle_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://datalakeokajimapbi.dfs.core.windows.net/"
+		},
+		"DataLake_Powerbi_MI_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "https://datalakeokajimapbi.dfs.core.windows.net/"
 		},
@@ -114,8 +122,14 @@
 					"PostgreSupabase_rodada_negocio_password": {
 						"value": "[parameters('PostgreSupabase_rodada_negocio_password')]"
 					},
+					"DataLake_BEES_properties_typeProperties_url": {
+						"value": "[parameters('DataLake_BEES_properties_typeProperties_url')]"
+					},
 					"DataLake_Oracle_properties_typeProperties_url": {
 						"value": "[parameters('DataLake_Oracle_properties_typeProperties_url')]"
+					},
+					"DataLake_Powerbi_MI_properties_typeProperties_url": {
+						"value": "[parameters('DataLake_Powerbi_MI_properties_typeProperties_url')]"
 					},
 					"PostgreSupabase_properties_typeProperties_server": {
 						"value": "[parameters('PostgreSupabase_properties_typeProperties_server')]"
@@ -161,15 +175,6 @@
 				"parameters": {
 					"factoryName": {
 						"value": "[parameters('factoryName')]"
-					},
-					"Oracle_OKAJIMA_WINT_password": {
-						"value": "[parameters('Oracle_OKAJIMA_WINT_password')]"
-					},
-					"Oracle_OKAJIMA_WINT_properties_typeProperties_server": {
-						"value": "[parameters('Oracle_OKAJIMA_WINT_properties_typeProperties_server')]"
-					},
-					"Oracle_OKAJIMA_WINT_properties_typeProperties_username": {
-						"value": "[parameters('Oracle_OKAJIMA_WINT_properties_typeProperties_username')]"
 					}
 				}
 			},
@@ -190,6 +195,15 @@
 				"parameters": {
 					"factoryName": {
 						"value": "[parameters('factoryName')]"
+					},
+					"Oracle_OKAJIMA_WINT_password": {
+						"value": "[parameters('Oracle_OKAJIMA_WINT_password')]"
+					},
+					"Oracle_OKAJIMA_WINT_properties_typeProperties_server": {
+						"value": "[parameters('Oracle_OKAJIMA_WINT_properties_typeProperties_server')]"
+					},
+					"Oracle_OKAJIMA_WINT_properties_typeProperties_username": {
+						"value": "[parameters('Oracle_OKAJIMA_WINT_properties_typeProperties_username')]"
 					}
 				}
 			},
@@ -235,6 +249,26 @@
 			},
 			"dependsOn": [
 				"[resourceId('Microsoft.Resources/deployments', 'adf-okajima_ArmTemplate_3')]"
+			]
+		},
+		{
+			"name": "adf-okajima_ArmTemplate_5",
+			"type": "Microsoft.Resources/deployments",
+			"apiVersion": "2024-03-01",
+			"properties": {
+				"mode": "incremental",
+				"templateLink": {
+					"uri": "[concat(parameters('containerUri'), '/ArmTemplate_5.json', parameters('containerSasToken'))]",
+					"contentVersion": "1.0.0.0"
+				},
+				"parameters": {
+					"factoryName": {
+						"value": "[parameters('factoryName')]"
+					}
+				}
+			},
+			"dependsOn": [
+				"[resourceId('Microsoft.Resources/deployments', 'adf-okajima_ArmTemplate_4')]"
 			]
 		}
 	]

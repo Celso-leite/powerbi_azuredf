@@ -20,7 +20,13 @@
 		"PostgreSupabase_rodada_negocio_password": {
 			"value": ""
 		},
+		"DataLake_BEES_properties_typeProperties_url": {
+			"value": "https://stokajimabees.dfs.core.windows.net/"
+		},
 		"DataLake_Oracle_properties_typeProperties_url": {
+			"value": "https://datalakeokajimapbi.dfs.core.windows.net/"
+		},
+		"DataLake_Powerbi_MI_properties_typeProperties_url": {
 			"value": "https://datalakeokajimapbi.dfs.core.windows.net/"
 		},
 		"Oracle_OKAJIMA_WINT_properties_typeProperties_server": {
