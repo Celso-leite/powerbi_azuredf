@@ -315,9 +315,26 @@
 					"pastas": {
 						"type": "array",
 						"defaultValue": [
-							"fatos",
-							"dimensoes",
-							"metas"
+							"fatos/fatopedidovenda_pbi",
+							"fatos/fatofaturamento_pbi",
+							"fatos/fatodevolucao_pbi",
+							"fatos/fatoestoqueatual_pbi",
+							"dimensoes/dimcliente_pbi",
+							"dimensoes/dimproduto_pbi",
+							"dimensoes/dimfornecedor_pbi",
+							"dimensoes/dimfilial_pbi",
+							"dimensoes/dimrca_pbi",
+							"dimensoes/dimrota_pbi",
+							"dimensoes/dimrotacobertura_pbi",
+							"dimensoes/dimtelevendas_pbi",
+							"dimensoes/dimperiodo",
+							"dimensoes/dimmotivodevolucao_pbi",
+							"dimensoes/dimcabecalhopedidovenda_pbi",
+							"metas/fatometarca_pbi",
+							"metas/fatometafornecedor_pbi",
+							"metas/fatometageral_pbi",
+							"metas/fatometageralfornec_pbi",
+							"metas/fatometaproduto_pbi"
 						]
 					},
 					"carga_completa": {
