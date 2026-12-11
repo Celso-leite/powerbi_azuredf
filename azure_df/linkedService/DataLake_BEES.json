@@ -1,0 +1,12 @@
+{
+	"name": "DataLake_BEES",
+	"properties": {
+		"description": "Gravação do espelhamento no container bees-export.",
+		"annotations": [],
+		"type": "AzureBlobFS",
+		"typeProperties": {
+			"url": "https://stokajimabees.dfs.core.windows.net/"
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/linkedservices"
+}
