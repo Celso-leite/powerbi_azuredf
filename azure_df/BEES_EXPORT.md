@@ -1,16 +1,38 @@
 # Espelhamento para a BEES
 
-O pipeline `pl_bees_export` copia `fatos/`, `dimensoes/` e `metas/` do
-container `powerbi` da conta `datalakeokajimapbi` para o container
-`bees-export` da conta `stokajimabees`. Preserva os nomes, as subpastas e
-o conteúdo dos arquivos, sem filtrar linhas ou colunas. O job da BEES no
-Databricks lê o destino.
+O pipeline `pl_bees_export` copia as subpastas base de `fatos/`, `dimensoes/`
+e `metas/` do container `powerbi` da conta `datalakeokajimapbi` para o
+container `bees-export` da conta `stokajimabees`. Preserva os nomes, as
+subpastas e o conteúdo dos arquivos, sem filtrar linhas ou colunas. O job da
+BEES no Databricks lê o destino.
+
+## Recorte (11/12/2026)
+
+O responsável definiu que a BEES recebe só as tabelas base para reproduzir os
+indicadores de venda (pedido), faturamento, devolução, estoque e metas dos
+relatórios da diretoria. A lista saiu das dependências das medidas do Modelo
+Oficial e da Base Comercial Oficial.
+
+| Grupo | Subpastas |
+| --- | --- |
+| Fatos | `fatos/fatopedidovenda_pbi`, `fatos/fatofaturamento_pbi`, `fatos/fatodevolucao_pbi`, `fatos/fatoestoqueatual_pbi` |
+| Dimensões | `dimensoes/dimcliente_pbi`, `dimensoes/dimproduto_pbi`, `dimensoes/dimfornecedor_pbi`, `dimensoes/dimfilial_pbi`, `dimensoes/dimrca_pbi`, `dimensoes/dimrota_pbi`, `dimensoes/dimrotacobertura_pbi`, `dimensoes/dimtelevendas_pbi`, `dimensoes/dimperiodo`, `dimensoes/dimmotivodevolucao_pbi`, `dimensoes/dimcabecalhopedidovenda_pbi` |
+| Metas | `metas/fatometarca_pbi`, `metas/fatometafornecedor_pbi`, `metas/fatometageral_pbi`, `metas/fatometageralfornec_pbi`, `metas/fatometaproduto_pbi` |
+
+Ficam de fora, entre outras: OK360, Hit KC/Loreal, verbas, relatórios WinThor,
+comissões, campanhas e metas de campanha (PEX, extras), potencial,
+cancelamento, rebaixador, preços, promoções, grupos, carregamento e rota
+logística. Para acrescentar uma tabela, inclua o caminho completo
+(`<pasta>/<subpasta>`) na lista e rode uma carga completa.
+
+`dimensoes/dimperiodo` não tem gatilho de atualização no ADF: é copiada na
+carga completa e de novo só quando o arquivo de origem mudar.
 
 ## Parâmetros
 
 | Parâmetro | Padrão | Uso |
 | --- | --- | --- |
-| `pastas` | `["fatos", "dimensoes", "metas"]` | Pastas copiadas com suas subpastas. |
+| `pastas` | As 20 subpastas do recorte | Caminhos completos copiados com suas subpastas. Não use as pastas raiz (`fatos`, `dimensoes`, `metas`), que levariam tudo. |
 | `carga_completa` | `false` | Use `true` para copiar os arquivos modificados desde 01/01/2000 UTC, sem aplicar a janela diária. |
 | `horas_janela` | `26` | Na carga incremental, seleciona arquivos pela última modificação na origem, em UTC. |
 
@@ -37,15 +59,16 @@ BEES não lê: rode de novo quando ele voltar.
    só depois que todas as cópias terminam com sucesso. Confira `carga_utc` e
    `run_id` para confirmar que o marcador é da execução esperada. O marcador de
    uma carga anterior pode continuar presente se a carga atual falhar.
-4. Depois de publicar e conferir a primeira carga, o responsável pode ativar
-   `Trigger_bees`. Ele vem parado e está agendado para 03:00 todos os dias
+4. `Trigger_bees` foi ativado em 11/12/2026. Ele está agendado para 03:00 todos os dias
    no fuso `E. South America Standard Time`. O horário fica na única janela sem
    cargas de origem no container `powerbi` (fatos às 00:42 e depois só às 04:42;
    dimensões e metas às 22:44/22:47 e depois às 04:44/04:47). Cópia durante uma
    carga de origem pode falhar ou levar um mês pela metade, porque as origens
    apagam e regravam os arquivos.
 
-Arquivos apagados na origem continuam no destino. Quando for necessário
+Arquivos apagados na origem continuam no destino. O mesmo vale para as pastas
+que saíram do recorte: elas ficam paradas no `bees-export` até o responsável
+apagá-las. Quando for necessário
 limpar o espelho, o responsável apaga os arquivos do destino e refaz a carga
 com `carga_completa = true`. Se uma interrupção deixar arquivos fora da
 janela de 26 horas, use a carga completa ou amplie `horas_janela` para
