@@ -13,6 +13,31 @@
 	},
 	"resources": [
 		{
+			"name": "[concat(parameters('factoryName'), '/ds_bees_pronto_json')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "DataLake_BEES",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "bees"
+				},
+				"annotations": [],
+				"type": "Json",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": "_pronto.json",
+						"fileSystem": "bees-export"
+					}
+				},
+				"schema": {}
+			},
+			"dependsOn": []
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/ds_controle_meses_incrementais')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -684,44 +709,6 @@
 						},
 						"folderPath": {
 							"value": "@concat('metas/', dataset().nome_pasta)",
-							"type": "Expression"
-						},
-						"fileSystem": "powerbi"
-					},
-					"compressionCodec": "snappy"
-				},
-				"schema": []
-			},
-			"dependsOn": []
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/dw_tarefas')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "DataLake_Oracle",
-					"type": "LinkedServiceReference"
-				},
-				"parameters": {
-					"Nome_Tabela": {
-						"type": "string"
-					}
-				},
-				"folder": {
-					"name": "ds_tarefas"
-				},
-				"annotations": [],
-				"type": "Parquet",
-				"typeProperties": {
-					"location": {
-						"type": "AzureBlobFSLocation",
-						"fileName": {
-							"value": "@dataset().Nome_Tabela",
-							"type": "Expression"
-						},
-						"folderPath": {
-							"value": "@concat('tarefas/', replace(dataset().Nome_Tabela, '.parquet', ''))",
 							"type": "Expression"
 						},
 						"fileSystem": "powerbi"

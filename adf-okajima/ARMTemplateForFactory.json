@@ -178,11 +178,193 @@
 						}
 					},
 					{
+						"name": "Copiar_tratadas_supabase",
+						"type": "ForEach",
+						"dependsOn": [],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@pipeline().parameters.tabelas_tratadas_supabase",
+								"type": "Expression"
+							},
+							"isSequential": false,
+							"batchCount": 3,
+							"activities": [
+								{
+									"name": "Copiar_tabela_supabase",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.01:00:00",
+										"retry": 2,
+										"retryIntervalInSeconds": 60,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [
+										{
+											"name": "Pasta",
+											"value": "@{item().pasta}"
+										}
+									],
+									"typeProperties": {
+										"source": {
+											"type": "PostgreSqlV2Source",
+											"query": {
+												"value": "@item().consulta",
+												"type": "Expression"
+											}
+										},
+										"sink": {
+											"type": "ParquetSink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
+											},
+											"formatSettings": {
+												"type": "ParquetWriteSettings"
+											}
+										},
+										"enableStaging": false,
+										"translator": {
+											"type": "TabularTranslator",
+											"typeConversion": true,
+											"typeConversionSettings": {
+												"allowDataTruncation": true,
+												"treatBooleanAsNumber": false
+											}
+										}
+									},
+									"inputs": [
+										{
+											"referenceName": "ds_controle_meses_incrementais",
+											"type": "DatasetReference",
+											"parameters": {}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "ds_bees_destino_parquet",
+											"type": "DatasetReference",
+											"parameters": {
+												"Pasta": {
+													"value": "@item().pasta",
+													"type": "Expression"
+												},
+												"Arquivo": {
+													"value": "@item().arquivo",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								}
+							]
+						}
+					},
+					{
+						"name": "Copiar_tratadas_oracle",
+						"type": "ForEach",
+						"dependsOn": [],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@pipeline().parameters.tabelas_tratadas_oracle",
+								"type": "Expression"
+							},
+							"isSequential": false,
+							"batchCount": 3,
+							"activities": [
+								{
+									"name": "Copiar_tabela_oracle",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.01:00:00",
+										"retry": 2,
+										"retryIntervalInSeconds": 60,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [
+										{
+											"name": "Pasta",
+											"value": "@{item().pasta}"
+										}
+									],
+									"typeProperties": {
+										"source": {
+											"type": "OracleSource",
+											"oracleReaderQuery": {
+												"value": "@item().consulta",
+												"type": "Expression"
+											},
+											"partitionOption": "None",
+											"queryTimeout": "00:30:00"
+										},
+										"sink": {
+											"type": "ParquetSink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
+											},
+											"formatSettings": {
+												"type": "ParquetWriteSettings"
+											}
+										},
+										"enableStaging": false,
+										"translator": {
+											"type": "TabularTranslator",
+											"typeConversion": true,
+											"typeConversionSettings": {
+												"allowDataTruncation": true,
+												"treatBooleanAsNumber": false
+											}
+										}
+									},
+									"inputs": [
+										{
+											"referenceName": "ds_oracle_query_consulting",
+											"type": "DatasetReference",
+											"parameters": {}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "ds_bees_destino_parquet",
+											"type": "DatasetReference",
+											"parameters": {
+												"Pasta": {
+													"value": "@item().pasta",
+													"type": "Expression"
+												},
+												"Arquivo": {
+													"value": "@item().arquivo",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								}
+							]
+						}
+					},
+					{
 						"name": "Gravar_pronto",
 						"type": "Copy",
 						"dependsOn": [
 							{
 								"activity": "Espelhar_pastas",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							},
+							{
+								"activity": "Copiar_tratadas_supabase",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							},
+							{
+								"activity": "Copiar_tratadas_oracle",
 								"dependencyConditions": [
 									"Succeeded"
 								]
@@ -248,22 +430,115 @@
 							"fatos/relatorio_verbas/fatoverba_resumo_pbi",
 							"fatos/relatorio_verbas/fatoverba_aplicacao_pbi",
 							"fatos/relatorio_verbas/fatoverba_recebimento_pbi",
-							"dimensoes/dimcliente_pbi",
+							"fatos/fatocancelamento_pbi",
+							"fatos/fatotabelapreco_pbi",
+							"fatos/fatopromocaodesconto_pbi",
+							"fatos/fatopedidorebaixador_pbi",
+							"fatos/fatorotalog_pbi",
+							"fatos/fatohitkc_pbi",
+							"fatos/fatohitloreal_pbi",
+							"fatos/okj360_base_desdobrada_pbi",
+							"fatos/ok360_agenda",
+							"fatos/ok360_planos",
+							"fatos/ok360_carteira",
+							"fatos/ok360_participantes",
+							"fatos/ok360_metas_dia",
+							"fatos/ok360_motivos",
+							"fatos/mechanics",
+							"fatos/mechanic_purchase_history_products",
+							"fatos/fatovendas_rn_pbi",
+							"fatos/fatovendas_super_norte_pbi",
+							"fatos/relatorios_winthor/OKJ_3315_WINTHOR",
+							"fatos/relatorios_winthor/OKJ_8325_WINTHOR",
+							"fatos/relatorios_winthor/OKJ_286_WINTHOR",
+							"fatos/relatorios_winthor/OKJ_105_WINTHOR",
+							"positivakc/positivakc_resultados",
+							"tarefas/dimtarefa_pbi.parquet",
+							"tarefas/fatotarefa_pbi.parquet",
+							"campanhas_extra/campanhaext_pbi",
+							"campanhas_extra/campanhaexti_pbi",
+							"campanhas_extra/campanhaext_apuracao_pbi",
+							"campanhas_extra/campanhaext_apuracao_pedido_pbi",
 							"dimensoes/dimproduto_pbi",
-							"dimensoes/dimfornecedor_pbi",
 							"dimensoes/dimfilial_pbi",
-							"dimensoes/dimrca_pbi",
 							"dimensoes/dimrota_pbi",
 							"dimensoes/dimrotacobertura_pbi",
 							"dimensoes/dimtelevendas_pbi",
 							"dimensoes/dimperiodo",
 							"dimensoes/dimmotivodevolucao_pbi",
 							"dimensoes/dimcabecalhopedidovenda_pbi",
+							"dimensoes/dimregiaopreco_pbi",
+							"dimensoes/dimprecocliente_pbi",
+							"dimensoes/promos_bees_sv_rca",
+							"dimensoes/okj_campanhasc",
+							"dimensoes/okj_campanhasi",
 							"metas/fatometarca_pbi",
 							"metas/fatometafornecedor_pbi",
 							"metas/fatometageral_pbi",
 							"metas/fatometageralfornec_pbi",
-							"metas/fatometaproduto_pbi"
+							"metas/fatometaproduto_pbi",
+							"metas/fatometageralokj2026_pbi",
+							"metas/fatodesempenhoramoatividade_pbi",
+							"metas/fatometarcaextra_pbi",
+							"metas/fatometafornecedorextra_pbi",
+							"metas/fatometaprodutoextra_pbi",
+							"metas/fatometaclienteextra_pbi",
+							"metas/fatometafornecedorpex_pbi",
+							"metas/fatometaprodutopex_pbi",
+							"metas/fatometaclientepex_pbi",
+							"metas/fatometacliprodpex_pbi",
+							"metas/fatometabaseexpo_pbi",
+							"metas/fatometaprevsemanal_pbi",
+							"metas/fatometaprodutox_pbi",
+							"metas/fatometageralfornecddd_pbi",
+							"metas/fatometasemanapasta_pbi",
+							"metas/fatometasemanaregiao_pbi",
+							"metas/fatometaexpo_pbi"
+						]
+					},
+					"tabelas_tratadas_supabase": {
+						"type": "array",
+						"defaultValue": [
+							{
+								"pasta": "dimensoes/dimcliente_pbi",
+								"arquivo": "dimcliente_pbi.parquet",
+								"consulta": "SELECT T1.id, T1.codigocliente, T1.cliente, T1.descricaocliente, CASE WHEN length(regexp_replace(T1.cpf_cnpj, '\\D', '', 'g')) = 14 THEN T1.cpf_cnpj END AS cpf_cnpj, T1.tipocliente, T1.codigoibge, T1.codigocidade, T1.cidade, T1.uf, T1.bairro, CASE WHEN length(regexp_replace(T1.cpf_cnpj, '\\D', '', 'g')) = 14 THEN T1.cep END AS cep, CASE WHEN length(regexp_replace(T1.cpf_cnpj, '\\D', '', 'g')) = 14 THEN T1.endereco END AS endereco, T1.ddd, T1.nomefantasia, T1.classe, T1.classificacao, T1.codigoramoatividade, T1.ramoatividade, T1.descricaorede, T1.praca, T1.codigorota, T1.rota, T1.codigorede, T1.regiao, T1.ufregiao, T1.codigoclienteprincipal, T1.nomefantasiaclienteprincipal, T1.clienteprincipal, T1.codigoregiao, T1.regiaopreco, T1.codfilialnf, T1.status, T1.diasinativos, T1.ddd_canal, T1.microrregiao, T1.mesorregiao, T1.regiao_okj, CASE WHEN length(regexp_replace(T1.cpf_cnpj, '\\D', '', 'g')) = 14 THEN T1.latitude END AS latitude, CASE WHEN length(regexp_replace(T1.cpf_cnpj, '\\D', '', 'g')) = 14 THEN T1.longitude END AS longitude, T1.ddd_canal2, T1.descricaoclienteprincipal, T1.data_cadastro, COALESCE(T2.base_expo, 'NUMERICA') AS base_expo FROM public.dimcliente_pbi T1 LEFT JOIN public.okj_base_expo T2 ON T1.codigoclienteprincipal = T2.codigoclienteprincipal"
+							},
+							{
+								"pasta": "dimensoes/dimrca_pbi",
+								"arquivo": "dimrca_pbi.parquet",
+								"consulta": "SELECT codigorca, codigosupervisor, codigogerente, rca, descricaorca, supervisor, descricaosupervisor, gerente, descricaogerente, situacao, tipo, modelocampanha, hierarquia, areaatuacao, codigocentrocusto, id, bees, ordem_status_supervisor, codigocoordenador, datainicio, datadesligamento, coordenador, descricaocoordenador, div_regiao, campanha_mensal, campanha_semanal, codcamp_mensal, codcamp_semanal FROM public.dimrca_pbi"
+							},
+							{
+								"pasta": "dimensoes/dimfornecedor_pbi",
+								"arquivo": "dimfornecedor_pbi.parquet",
+								"consulta": "SELECT id, codigo_fornecedor, razao_social, nome_fantasia, descricao_fornecedor, codigo_fornecedor_principal, descricao_fornecedor_principal, nome_fornecedor_principal, CASE WHEN length(regexp_replace(cnpj_cpf_fornecedor, '\\D', '', 'g')) = 14 THEN cnpj_cpf_fornecedor END AS cnpj_cpf_fornecedor, CASE WHEN length(regexp_replace(cnpj_cpf_fornecedor, '\\D', '', 'g')) = 14 THEN inscricao_estadual END AS inscricao_estadual, tipo_pessoa, bairro_fornecedor, cidade_fornecedor, uf_fornecedor, CASE WHEN length(regexp_replace(cnpj_cpf_fornecedor, '\\D', '', 'g')) = 14 THEN cep_fornecedor END AS cep_fornecedor, situacao_fornecedor, codigo_comprador, descricao_comprador, nome_comprador, situacao_comprador, codigo_equipe, pasta_campanha, situacao_equipe, data_cadastro_fornecedor, data_bloqueio_fornecedor, fornecedor_expo, codigo_subpasta, subpasta FROM public.dimfornecedor_pbi"
+							},
+							{
+								"pasta": "dimensoes/dimcarregamento_pbi",
+								"arquivo": "dimcarregamento_pbi.parquet",
+								"consulta": "SELECT id, numerocarregamento, destino, codigomotorista, codigoveiculo, veiculo, marca, tipoveiculo, proprio, situacao, datasaida, datafechamento, dataretorno, statuscarregamento, pesototal, volumetotal, valortotal, quantidadeitens, numeronotas, observacaodestino, tipocarregamento, ultimaalteracao, carregamentorastreado FROM public.dimcarregamento_pbi"
+							}
+						]
+					},
+					"tabelas_tratadas_oracle": {
+						"type": "array",
+						"defaultValue": [
+							{
+								"pasta": "fatos/relatorios_winthor/OKJ_8101_WINTHOR",
+								"arquivo": "okj_8101_winthor.parquet",
+								"consulta": "SELECT CASE WHEN LENGTH(REGEXP_REPLACE(CNPJ, '[^0-9]', '')) = 14 THEN CNPJ END AS CNPJ, PF_PJ, CODIGO, CODIGO_PRINCIPAL, RAZAO_SOCIAL, FANTASIA, RAMO_ATIVIDADE, STATUS, COBRANCA, PLANO_PAGAMENTO, LIMITE_CREDITO_TOTAL, LIMITE_CREDITO_DISPONIVEL, CLASSE, TABELA_OKAJIMA, BAIRRO, CASE WHEN LENGTH(REGEXP_REPLACE(CNPJ, '[^0-9]', '')) = 14 THEN CEP END AS CEP, CIDADE, PRACA, ROTA, REGIAO, CADASTRO, PRIMEIRA_COMPRA, ULTIMA_COMPRA, BLOQUEIO, COD_ROTA, COD_RAMO, DATA_ARQUIVO FROM OKAJIMA.OKJ_8101_WINTHOR"
+							},
+							{
+								"pasta": "fatos/relatorios_winthor/OKJ_8154_WINTHOR",
+								"arquivo": "okj_8154_winthor.parquet",
+								"consulta": "SELECT CASE WHEN LENGTH(REGEXP_REPLACE(CPF_CNPJ, '[^0-9]', '')) = 14 THEN CPF_CNPJ END AS CPF_CNPJ, COD_PDV, COD_PRINCIPAL, RAZAO_SOCIAL, CASE WHEN LENGTH(REGEXP_REPLACE(CPF_CNPJ, '[^0-9]', '')) = 14 THEN ENDERECO END AS ENDERECO, BAIRRO, CIDADE, ROTA, RAMO_ATIVIDADE, DATA_ULTIMA_COMPRA, STATUS, CLASSE, COORDENADOR, COD_SV, SUPERVISOR, COD_RCA, RCA, MODELO_CAMPANHA, CLASSIFICACAO, DATA_ULTIMA_VENDA, BU_CGI, BU_DIST, BU_PERF, DATA_ARQUIVO FROM OKAJIMA.OKJ_8154_WINTHOR"
+							},
+							{
+								"pasta": "fatos/relatorios_winthor/OKJ_8202_WINTHOR",
+								"arquivo": "okj_8202_winthor.parquet",
+								"consulta": "SELECT COD_RCA, NOME_RCA, DATA_INICIO, DATA_DESLIGAMENTO, STATUS, HIERARQUIA, COD_SV, NOME_SUPERVISOR, NOME_COORDENADOR, GERENCIA, MODELO_CAMPANHA, BDR_ID_BEES, CAMPANHA_MENSAL, CAMPANHA_SEMANAL FROM OKAJIMA.OKJ_8202_WINTHOR"
+							}
 						]
 					},
 					"carga_completa": {
@@ -284,7 +559,9 @@
 				"[concat(variables('factoryId'), '/datasets/ds_controle_meses_incrementais')]",
 				"[concat(variables('factoryId'), '/datasets/ds_bees_pronto_json')]",
 				"[concat(variables('factoryId'), '/datasets/ds_bees_origem_binario')]",
-				"[concat(variables('factoryId'), '/datasets/ds_bees_destino_binario')]"
+				"[concat(variables('factoryId'), '/datasets/ds_bees_destino_binario')]",
+				"[concat(variables('factoryId'), '/datasets/ds_bees_destino_parquet')]",
+				"[concat(variables('factoryId'), '/datasets/ds_oracle_query_consulting')]"
 			]
 		},
 		{
@@ -7863,6 +8140,49 @@
 						"fileSystem": "bees-export"
 					}
 				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/DataLake_BEES')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_bees_destino_parquet')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "DataLake_BEES",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"Pasta": {
+						"type": "string"
+					},
+					"Arquivo": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "bees"
+				},
+				"annotations": [],
+				"type": "Parquet",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": {
+							"value": "@dataset().Arquivo",
+							"type": "Expression"
+						},
+						"folderPath": {
+							"value": "@dataset().Pasta",
+							"type": "Expression"
+						},
+						"fileSystem": "bees-export"
+					},
+					"compressionCodec": "snappy"
+				},
+				"schema": []
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/linkedServices/DataLake_BEES')]"

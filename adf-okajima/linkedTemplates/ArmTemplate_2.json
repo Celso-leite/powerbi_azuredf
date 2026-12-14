@@ -25,6 +25,44 @@
 	},
 	"resources": [
 		{
+			"name": "[concat(parameters('factoryName'), '/dw_tarefas')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "DataLake_Oracle",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"Nome_Tabela": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "ds_tarefas"
+				},
+				"annotations": [],
+				"type": "Parquet",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": {
+							"value": "@dataset().Nome_Tabela",
+							"type": "Expression"
+						},
+						"folderPath": {
+							"value": "@concat('tarefas/', replace(dataset().Nome_Tabela, '.parquet', ''))",
+							"type": "Expression"
+						},
+						"fileSystem": "powerbi"
+					},
+					"compressionCodec": "snappy"
+				},
+				"schema": []
+			},
+			"dependsOn": []
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/dw_tarefas_read')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -160,200 +198,6 @@
 					"referenceName": "integrationRuntimeOkajimaWINT",
 					"type": "IntegrationRuntimeReference"
 				}
-			},
-			"dependsOn": []
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/pl_bees_export')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "Espelhar_pastas",
-						"type": "ForEach",
-						"dependsOn": [],
-						"userProperties": [],
-						"typeProperties": {
-							"items": {
-								"value": "@pipeline().parameters.pastas",
-								"type": "Expression"
-							},
-							"isSequential": false,
-							"batchCount": 3,
-							"activities": [
-								{
-									"name": "Copiar_pasta",
-									"type": "Copy",
-									"dependsOn": [],
-									"policy": {
-										"timeout": "0.02:00:00",
-										"retry": 2,
-										"retryIntervalInSeconds": 60,
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [
-										{
-											"name": "Pasta",
-											"value": "@{item()}"
-										}
-									],
-									"typeProperties": {
-										"source": {
-											"type": "BinarySource",
-											"storeSettings": {
-												"type": "AzureBlobFSReadSettings",
-												"recursive": true,
-												"modifiedDatetimeStart": {
-													"value": "@if(pipeline().parameters.carga_completa, '2000-01-01T00:00:00Z', formatDateTime(addHours(utcNow(), mul(-1, pipeline().parameters.horas_janela)), 'yyyy-MM-ddTHH:mm:ssZ'))",
-													"type": "Expression"
-												}
-											}
-										},
-										"sink": {
-											"type": "BinarySink",
-											"storeSettings": {
-												"type": "AzureBlobFSWriteSettings",
-												"copyBehavior": "PreserveHierarchy"
-											}
-										},
-										"enableStaging": false,
-										"skipErrorFile": {
-											"dataInconsistency": false
-										},
-										"validateDataConsistency": true
-									},
-									"inputs": [
-										{
-											"referenceName": "ds_bees_origem_binario",
-											"type": "DatasetReference",
-											"parameters": {
-												"Pasta": {
-													"value": "@item()",
-													"type": "Expression"
-												}
-											}
-										}
-									],
-									"outputs": [
-										{
-											"referenceName": "ds_bees_destino_binario",
-											"type": "DatasetReference",
-											"parameters": {
-												"Pasta": {
-													"value": "@item()",
-													"type": "Expression"
-												}
-											}
-										}
-									]
-								}
-							]
-						}
-					},
-					{
-						"name": "Gravar_pronto",
-						"type": "Copy",
-						"dependsOn": [
-							{
-								"activity": "Espelhar_pastas",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
-						"policy": {
-							"timeout": "0.02:00:00",
-							"retry": 2,
-							"retryIntervalInSeconds": 60,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"source": {
-								"type": "PostgreSqlV2Source",
-								"query": {
-									"value": "SELECT to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS carga_utc, '@{pipeline().RunId}' AS run_id, @{if(pipeline().parameters.carga_completa, 'true', 'false')} AS carga_completa",
-									"type": "Expression"
-								}
-							},
-							"sink": {
-								"type": "JsonSink",
-								"storeSettings": {
-									"type": "AzureBlobFSWriteSettings"
-								},
-								"formatSettings": {
-									"type": "JsonWriteSettings",
-									"filePattern": "setOfObjects"
-								}
-							},
-							"enableStaging": false
-						},
-						"inputs": [
-							{
-								"referenceName": "ds_controle_meses_incrementais",
-								"type": "DatasetReference",
-								"parameters": {}
-							}
-						],
-						"outputs": [
-							{
-								"referenceName": "ds_bees_pronto_json",
-								"type": "DatasetReference",
-								"parameters": {}
-							}
-						]
-					}
-				],
-				"concurrency": 1,
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"parameters": {
-					"pastas": {
-						"type": "array",
-						"defaultValue": [
-							"fatos/fatopedidovenda_pbi",
-							"fatos/fatofaturamento_pbi",
-							"fatos/fatodevolucao_pbi",
-							"fatos/fatoestoqueatual_pbi",
-							"fatos/relatorio_verbas/fatoverba_listagem_pbi",
-							"fatos/relatorio_verbas/fatoverba_resumo_pbi",
-							"fatos/relatorio_verbas/fatoverba_aplicacao_pbi",
-							"fatos/relatorio_verbas/fatoverba_recebimento_pbi",
-							"dimensoes/dimcliente_pbi",
-							"dimensoes/dimproduto_pbi",
-							"dimensoes/dimfornecedor_pbi",
-							"dimensoes/dimfilial_pbi",
-							"dimensoes/dimrca_pbi",
-							"dimensoes/dimrota_pbi",
-							"dimensoes/dimrotacobertura_pbi",
-							"dimensoes/dimtelevendas_pbi",
-							"dimensoes/dimperiodo",
-							"dimensoes/dimmotivodevolucao_pbi",
-							"dimensoes/dimcabecalhopedidovenda_pbi",
-							"metas/fatometarca_pbi",
-							"metas/fatometafornecedor_pbi",
-							"metas/fatometageral_pbi",
-							"metas/fatometageralfornec_pbi",
-							"metas/fatometaproduto_pbi"
-						]
-					},
-					"carga_completa": {
-						"type": "bool",
-						"defaultValue": false
-					},
-					"horas_janela": {
-						"type": "int",
-						"defaultValue": 26
-					}
-				},
-				"folder": {
-					"name": "bees"
-				},
-				"annotations": []
 			},
 			"dependsOn": []
 		},
