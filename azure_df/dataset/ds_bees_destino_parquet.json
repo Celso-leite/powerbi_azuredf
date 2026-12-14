@@ -1,0 +1,39 @@
+{
+	"name": "ds_bees_destino_parquet",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "DataLake_BEES",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"Pasta": {
+				"type": "string"
+			},
+			"Arquivo": {
+				"type": "string"
+			}
+		},
+		"folder": {
+			"name": "bees"
+		},
+		"annotations": [],
+		"type": "Parquet",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": {
+					"value": "@dataset().Arquivo",
+					"type": "Expression"
+				},
+				"folderPath": {
+					"value": "@dataset().Pasta",
+					"type": "Expression"
+				},
+				"fileSystem": "bees-export"
+			},
+			"compressionCodec": "snappy"
+		},
+		"schema": []
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

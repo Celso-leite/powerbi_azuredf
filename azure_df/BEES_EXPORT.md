@@ -1,7 +1,7 @@
 # Espelhamento para a BEES
 
-O pipeline `pl_bees_export` copia as subpastas base de `fatos/`, `dimensoes/`
-e `metas/` do container `powerbi` da conta `datalakeokajimapbi` para o
+O pipeline `pl_bees_export` copia subpastas de `fatos/`, `dimensoes/`, `metas/`,
+`tarefas/`, `positivakc/` e `campanhas_extra/` do container `powerbi` da conta `datalakeokajimapbi` para o
 container `bees-export` da conta `stokajimabees`. Preserva os nomes, as
 subpastas e o conteúdo dos arquivos, sem filtrar linhas ou colunas. O job da
 BEES no Databricks lê o destino.
@@ -17,18 +17,63 @@ Oficial e da Base Comercial Oficial.
 | --- | --- |
 | Fatos | `fatos/fatopedidovenda_pbi`, `fatos/fatofaturamento_pbi`, `fatos/fatodevolucao_pbi`, `fatos/fatoestoqueatual_pbi` |
 | Verbas | `fatos/relatorio_verbas/fatoverba_listagem_pbi`, `fatos/relatorio_verbas/fatoverba_resumo_pbi`, `fatos/relatorio_verbas/fatoverba_aplicacao_pbi`, `fatos/relatorio_verbas/fatoverba_recebimento_pbi` |
-| Dimensões | `dimensoes/dimcliente_pbi`, `dimensoes/dimproduto_pbi`, `dimensoes/dimfornecedor_pbi`, `dimensoes/dimfilial_pbi`, `dimensoes/dimrca_pbi`, `dimensoes/dimrota_pbi`, `dimensoes/dimrotacobertura_pbi`, `dimensoes/dimtelevendas_pbi`, `dimensoes/dimperiodo`, `dimensoes/dimmotivodevolucao_pbi`, `dimensoes/dimcabecalhopedidovenda_pbi` |
+| Dimensões | `dimensoes/dimproduto_pbi`, `dimensoes/dimfilial_pbi`, `dimensoes/dimrota_pbi`, `dimensoes/dimrotacobertura_pbi`, `dimensoes/dimtelevendas_pbi`, `dimensoes/dimperiodo`, `dimensoes/dimmotivodevolucao_pbi`, `dimensoes/dimcabecalhopedidovenda_pbi` |
 | Metas | `metas/fatometarca_pbi`, `metas/fatometafornecedor_pbi`, `metas/fatometageral_pbi`, `metas/fatometageralfornec_pbi`, `metas/fatometaproduto_pbi` |
+| Cancelamento, preço e promoções (14/12/2026) | `fatos/fatocancelamento_pbi`, `fatos/fatotabelapreco_pbi`, `dimensoes/dimregiaopreco_pbi`, `dimensoes/dimprecocliente_pbi`, `dimensoes/promos_bees_sv_rca`, `fatos/fatopromocaodesconto_pbi`, `fatos/fatopedidorebaixador_pbi` |
+| Metas extras, PEX e previsões (14/12/2026) | `metas/fatometageralokj2026_pbi`, `metas/fatodesempenhoramoatividade_pbi`, `metas/fatometarcaextra_pbi`, `metas/fatometafornecedorextra_pbi`, `metas/fatometaprodutoextra_pbi`, `metas/fatometaclienteextra_pbi`, `metas/fatometafornecedorpex_pbi`, `metas/fatometaprodutopex_pbi`, `metas/fatometaclientepex_pbi`, `metas/fatometacliprodpex_pbi`, `metas/fatometabaseexpo_pbi`, `metas/fatometaprevsemanal_pbi`, `metas/fatometaprodutox_pbi`, `metas/fatometageralfornecddd_pbi`, `metas/fatometasemanapasta_pbi`, `metas/fatometasemanaregiao_pbi`, `metas/fatometaexpo_pbi` |
+| Relatórios WinThor (14/12/2026) | `fatos/relatorios_winthor/OKJ_3315_WINTHOR`, `fatos/relatorios_winthor/OKJ_8325_WINTHOR`, `fatos/relatorios_winthor/OKJ_286_WINTHOR`, `fatos/relatorios_winthor/OKJ_105_WINTHOR` |
+| Logística (14/12/2026) | `fatos/fatorotalog_pbi` |
+| Campanhas e Hit (14/12/2026) | `dimensoes/okj_campanhasc`, `dimensoes/okj_campanhasi`, `fatos/fatohitkc_pbi`, `fatos/fatohitloreal_pbi`, `positivakc/positivakc_resultados`, `campanhas_extra/campanhaext_pbi`, `campanhas_extra/campanhaexti_pbi`, `campanhas_extra/campanhaext_apuracao_pbi`, `campanhas_extra/campanhaext_apuracao_pedido_pbi` |
+| Execução em campo (14/12/2026) | `tarefas/dimtarefa_pbi.parquet`, `tarefas/fatotarefa_pbi.parquet`, `fatos/okj360_base_desdobrada_pbi`, `fatos/ok360_agenda`, `fatos/ok360_planos`, `fatos/ok360_carteira`, `fatos/ok360_participantes`, `fatos/ok360_metas_dia`, `fatos/ok360_motivos` |
+| Eventos (14/12/2026) | `fatos/mechanics`, `fatos/mechanic_purchase_history_products`, `fatos/fatovendas_rn_pbi`, `fatos/fatovendas_super_norte_pbi` |
 
 As quatro fatos de verbas (`pl_relatorio_verbas_oracle_adls`, um Parquet por
 tabela, regravado a cada execução do `Trigger_fatos`) entraram no recorte em
 11/12/2026, a pedido do responsável.
 
-Ficam de fora, entre outras: OK360, Hit KC/Loreal, relatórios WinThor,
-comissões, campanhas e metas de campanha (PEX, extras), potencial,
-cancelamento, rebaixador, preços, promoções, grupos, carregamento e rota
-logística. Para acrescentar uma tabela, inclua o caminho completo
+Em 14/12/2026 entraram 51 subpastas que já existiam no container `powerbi`,
+pedidas pela BEES na devolutiva de 11/12/2026 (assuntos 3.1 a 3.9 e os
+relatórios WinThor citados no bloco 4). As pastas `tarefas/dimtarefa_pbi.parquet`,
+`tarefas/fatotarefa_pbi.parquet`, `positivakc/positivakc_resultados`,
+`metas/fatometageralokj2026_pbi` e `metas/fatodesempenhoramoatividade_pbi` não
+são gravadas por pipelines deste repositório: os caminhos vêm das consultas dos
+modelos, e o horário de atualização segue o processo que as grava.
+
+Nas pastas particionadas por mês (`fatopromocaodesconto_pbi`,
+`fatopedidorebaixador_pbi`), os modelos leem só os arquivos com sufixo
+`_AAAAMM.parquet`; arquivos sem esse sufixo são sobras de cargas antigas.
+
+Ficam de fora, entre outras: potencial, grupos, mapas e, por decisão da
+gerência (14/12/2026), os pagamentos de comissão e de campanha
+(`fatos/rca_extrato_pagamentos` e `fatos/comissoes`). As tabelas que existem
+só nos modelos (regras de BU, faixas de DDE, metas manuais e outras) estão
+descritas em `TABELAS_SO_POWER_BI.md`, no projeto BEES_Comercial do
+repositório `queries`. Para acrescentar uma tabela, inclua o caminho completo
 (`<pasta>/<subpasta>`) na lista e rode uma carga completa.
+
+## Tabelas tratadas, sem dados pessoais (14/12/2026)
+
+Por decisão do responsável, sete tabelas não são copiadas como arquivo: o
+pipeline lê a origem com uma consulta de colunas explícitas e grava o Parquet
+direto no `bees-export`, no mesmo caminho e nome de arquivo da origem. As
+consultas ficam nos parâmetros `tabelas_tratadas_supabase` e
+`tabelas_tratadas_oracle` e rodam a cada execução, completas.
+
+| Tabela | Origem | Sai | Só para empresa (documento com 14 dígitos) |
+| --- | --- | --- | --- |
+| `dimensoes/dimcliente_pbi` | Supabase (mesma consulta do `pl_dimensoes`) | `emailcliente` | `cpf_cnpj`, `cep`, `endereco`, `latitude`, `longitude` |
+| `dimensoes/dimrca_pbi` | Supabase | `cpf`, `emailrca`, `emailsupervisor`, `emailgerente`, `telefonerca`, `telefonesupervisor`, `tamanho_camisa` | — |
+| `dimensoes/dimfornecedor_pbi` | Supabase | `email_fornecedor`, `telefone_comercial`, `contato_comercial`, `email_comprador`, `celular_comprador` | `cnpj_cpf_fornecedor`, `inscricao_estadual`, `cep_fornecedor` |
+| `dimensoes/dimcarregamento_pbi` | Supabase | `motorista`, `placaveiculo` | — |
+| `fatos/relatorios_winthor/OKJ_8101_WINTHOR` | Oracle | `CNPJ_AUX`, `OBSERVACAO` | `CNPJ`, `CEP` |
+| `fatos/relatorios_winthor/OKJ_8154_WINTHOR` | Oracle | `CNPJ_AUX`, `EMAIL`, `TELEFONE`, `OBSERVACAO_CLIENTE`, `OBSERVACAO_RCA` | `CPF_CNPJ`, `ENDERECO` |
+| `fatos/relatorios_winthor/OKJ_8202_WINTHOR` | Oracle | `OBSERVACAO`, `EMAIL`, `INSTAGRAM`, `RG`, `CPF`, `CNPJ`, `DATA_NASCIMENTO`, `CIDADE`, `BAIRRO`, `CEP`, `TELEFONE`, `TAMANHO_CAMISA`, `RAZAO_SOCIAL` | — |
+
+Na coluna "Só para empresa", o valor vem vazio quando o CPF/CNPJ não tem 14
+dígitos (pessoa física). Nomes e razões sociais continuam. Uma coluna nova na
+origem não chega à BEES até ser incluída na consulta. Até 11/12/2026,
+`dimcliente_pbi`, `dimrca_pbi` e `dimfornecedor_pbi` eram copiadas completas;
+a primeira execução tratada sobrescreve esses arquivos no destino.
 
 `dimensoes/dimperiodo` não tem gatilho de atualização no ADF: é copiada na
 carga completa e de novo só quando o arquivo de origem mudar.
@@ -37,7 +82,8 @@ carga completa e de novo só quando o arquivo de origem mudar.
 
 | Parâmetro | Padrão | Uso |
 | --- | --- | --- |
-| `pastas` | As 24 subpastas do recorte | Caminhos completos copiados com suas subpastas. Não use as pastas raiz (`fatos`, `dimensoes`, `metas`), que levariam tudo. |
+| `pastas` | As 72 subpastas copiadas como arquivo | Caminhos completos copiados com suas subpastas. Não use as pastas raiz (`fatos`, `dimensoes`, `metas` e as demais), que levariam tudo. Uma subpasta inexistente faz a cópia falhar e impede o `_pronto.json`. |
+| `tabelas_tratadas_supabase`, `tabelas_tratadas_oracle` | As 4 e as 3 tabelas tratadas | Pasta, arquivo e consulta de cada tabela gravada sem dados pessoais. |
 | `carga_completa` | `false` | Use `true` para copiar os arquivos modificados desde 01/01/2000 UTC, sem aplicar a janela diária. |
 | `horas_janela` | `26` | Na carga incremental, seleciona arquivos pela última modificação na origem, em UTC. |
 
@@ -61,7 +107,8 @@ BEES não lê: rode de novo quando ele voltar.
 2. Confira o `filesCopied` na saída de cada atividade `Copiar_pasta`,
    identificada pela propriedade `Pasta`.
 3. Confira o sucesso de `Gravar_pronto`, que sobrescreve `bees-export/_pronto.json`
-   só depois que todas as cópias terminam com sucesso. Confira `carga_utc` e
+   só depois que todas as cópias (`Copiar_pasta`, `Copiar_tabela_supabase` e
+   `Copiar_tabela_oracle`) terminam com sucesso. Confira `carga_utc` e
    `run_id` para confirmar que o marcador é da execução esperada. O marcador de
    uma carga anterior pode continuar presente se a carga atual falhar.
 4. `Trigger_bees` foi ativado em 11/12/2026. Ele está agendado para 03:00 todos os dias
