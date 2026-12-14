@@ -211,7 +211,8 @@
 										"type": "AzureBlobFSWriteSettings"
 									},
 									"formatSettings": {
-										"type": "ParquetWriteSettings"
+										"type": "ParquetWriteSettings",
+										"compressionCodec": "snappy"
 									}
 								},
 								"enableStaging": false,
@@ -232,15 +233,82 @@
 							],
 							"outputs": [
 								{
-									"referenceName": "ds_bees_destino_parquet",
+									"referenceName": "ds_adls_dynamic_okj",
+									"type": "DatasetReference",
+									"parameters": {
+										"Directory": {
+											"value": "@concat('bees_passagem/', item().pasta)",
+											"type": "Expression"
+										},
+										"FileName": {
+											"value": "@item().arquivo",
+											"type": "Expression"
+										}
+									}
+								}
+							]
+						},
+						{
+							"name": "Enviar_tabela_oracle",
+							"type": "Copy",
+							"dependsOn": [
+								{
+									"activity": "Copiar_tabela_oracle",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"policy": {
+								"timeout": "0.01:00:00",
+								"retry": 2,
+								"retryIntervalInSeconds": 60,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [
+								{
+									"name": "Pasta",
+									"value": "@{item().pasta}"
+								}
+							],
+							"typeProperties": {
+								"source": {
+									"type": "BinarySource",
+									"storeSettings": {
+										"type": "AzureBlobFSReadSettings",
+										"recursive": false
+									}
+								},
+								"sink": {
+									"type": "BinarySink",
+									"storeSettings": {
+										"type": "AzureBlobFSWriteSettings",
+										"copyBehavior": "PreserveHierarchy"
+									}
+								},
+								"enableStaging": false,
+								"validateDataConsistency": true
+							},
+							"inputs": [
+								{
+									"referenceName": "ds_bees_origem_binario",
+									"type": "DatasetReference",
+									"parameters": {
+										"Pasta": {
+											"value": "@concat('bees_passagem/', item().pasta)",
+											"type": "Expression"
+										}
+									}
+								}
+							],
+							"outputs": [
+								{
+									"referenceName": "ds_bees_destino_binario",
 									"type": "DatasetReference",
 									"parameters": {
 										"Pasta": {
 											"value": "@item().pasta",
-											"type": "Expression"
-										},
-										"Arquivo": {
-											"value": "@item().arquivo",
 											"type": "Expression"
 										}
 									}

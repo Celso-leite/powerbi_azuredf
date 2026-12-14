@@ -59,6 +59,18 @@ direto no `bees-export`, no mesmo caminho e nome de arquivo da origem. As
 consultas ficam nos parâmetros `tabelas_tratadas_supabase` e
 `tabelas_tratadas_oracle` e rodam a cada execução, completas.
 
+As três tabelas do Oracle passam por duas etapas (14/12/2026). A conexão do
+Oracle roda no runtime de integração do servidor da Okajima
+(`integrationRuntimeOkajimaWINT`), e o firewall do `stokajimabees` não aceita
+esse servidor: a primeira execução falhou com `AuthorizationFailure`. Por isso,
+`Copiar_tabela_oracle` grava o Parquet em
+`datalakeokajimapbi/powerbi/bees_passagem/<pasta>/` (dataset
+`ds_adls_dynamic_okj`, o mesmo do `pl_relatorios_winthor_oracle_adls`), e
+`Enviar_tabela_oracle`, no runtime da Azure, copia o arquivo para o
+`bees-export`, no mesmo caminho e nome. A segunda etapa só roda se a primeira
+terminar com sucesso. Cada execução sobrescreve os arquivos da passagem, que
+já estão sem os dados pessoais.
+
 | Tabela | Origem | Sai | Só para empresa (documento com 14 dígitos) |
 | --- | --- | --- | --- |
 | `dimensoes/dimcliente_pbi` | Supabase (mesma consulta do `pl_dimensoes`) | `emailcliente` | `cpf_cnpj`, `cep`, `endereco`, `latitude`, `longitude` |
@@ -107,8 +119,8 @@ BEES não lê: rode de novo quando ele voltar.
 2. Confira o `filesCopied` na saída de cada atividade `Copiar_pasta`,
    identificada pela propriedade `Pasta`.
 3. Confira o sucesso de `Gravar_pronto`, que sobrescreve `bees-export/_pronto.json`
-   só depois que todas as cópias (`Copiar_pasta`, `Copiar_tabela_supabase` e
-   `Copiar_tabela_oracle`) terminam com sucesso. Confira `carga_utc` e
+   só depois que todas as cópias (`Copiar_pasta`, `Copiar_tabela_supabase`,
+   `Copiar_tabela_oracle` e `Enviar_tabela_oracle`) terminam com sucesso. Confira `carga_utc` e
    `run_id` para confirmar que o marcador é da execução esperada. O marcador de
    uma carga anterior pode continuar presente se a carga atual falhar.
 4. `Trigger_bees` foi ativado em 11/12/2026. Ele está agendado para 03:00 todos os dias
