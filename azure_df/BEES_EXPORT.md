@@ -16,7 +16,7 @@ Oficial e da Base Comercial Oficial.
 | Grupo | Subpastas |
 | --- | --- |
 | Fatos | `fatos/fatopedidovenda_pbi`, `fatos/fatofaturamento_pbi`, `fatos/fatodevolucao_pbi`, `fatos/fatoestoqueatual_pbi` |
-| Verbas | `fatos/relatorio_verbas/fatoverba_listagem_pbi`, `fatos/relatorio_verbas/fatoverba_resumo_pbi`, `fatos/relatorio_verbas/fatoverba_aplicacao_pbi`, `fatos/relatorio_verbas/fatoverba_recebimento_pbi` |
+| Verbas | `fatos/relatorio_verbas/fatoverba_listagem_pbi`, `fatos/relatorio_verbas/fatoverba_resumo_pbi`, `fatos/relatorio_verbas/fatoverba_aplicacao_pbi`, `fatos/relatorio_verbas/fatoverba_recebimento_pbi`, `fatos/relatorio_verbas/fatoverba_aplicacao_sku_pbi` (desde a criação da view, migration `20261216_01`) |
 | Dimensões | `dimensoes/dimproduto_pbi`, `dimensoes/dimfilial_pbi`, `dimensoes/dimrota_pbi`, `dimensoes/dimrotacobertura_pbi`, `dimensoes/dimtelevendas_pbi`, `dimensoes/dimperiodo`, `dimensoes/dimmotivodevolucao_pbi`, `dimensoes/dimcabecalhopedidovenda_pbi` |
 | Metas | `metas/fatometarca_pbi`, `metas/fatometafornecedor_pbi`, `metas/fatometageral_pbi`, `metas/fatometageralfornec_pbi`, `metas/fatometaproduto_pbi` |
 | Cancelamento, preço e promoções (14/12/2026) | `fatos/fatocancelamento_pbi`, `fatos/fatotabelapreco_pbi`, `dimensoes/dimregiaopreco_pbi`, `dimensoes/dimprecocliente_pbi`, `dimensoes/promos_bees_sv_rca`, `fatos/fatopromocaodesconto_pbi`, `fatos/fatopedidorebaixador_pbi` |
@@ -29,7 +29,11 @@ Oficial e da Base Comercial Oficial.
 
 As quatro fatos de verbas (`pl_relatorio_verbas_oracle_adls`, um Parquet por
 tabela, regravado a cada execução do `Trigger_fatos`) entraram no recorte em
-11/12/2026, a pedido do responsável.
+11/12/2026, a pedido do responsável. A quinta, `fatoverba_aplicacao_sku_pbi`
+(verba por produto, view `OKJ_FATOVERBA_APLICACAO_SKU_PBI`), entra pelo mesmo
+pipeline, em resposta ao item 2 da devolutiva da BEES. A view é criada pela
+migration `20261216_01_criar_view_verba_aplicacao_sku` do repositório
+`queries`: publique os pipelines só depois dela, senão a cópia falha.
 
 Em 14/12/2026 entraram 51 subpastas que já existiam no container `powerbi`,
 pedidas pela BEES na devolutiva de 11/12/2026 (assuntos 3.1 a 3.9 e os
@@ -94,7 +98,7 @@ carga completa e de novo só quando o arquivo de origem mudar.
 
 | Parâmetro | Padrão | Uso |
 | --- | --- | --- |
-| `pastas` | As 72 subpastas copiadas como arquivo | Caminhos completos copiados com suas subpastas. Não use as pastas raiz (`fatos`, `dimensoes`, `metas` e as demais), que levariam tudo. Uma subpasta inexistente faz a cópia falhar e impede o `_pronto.json`. |
+| `pastas` | As 73 subpastas copiadas como arquivo | Caminhos completos copiados com suas subpastas. Não use as pastas raiz (`fatos`, `dimensoes`, `metas` e as demais), que levariam tudo. Uma subpasta inexistente faz a cópia falhar e impede o `_pronto.json`. |
 | `tabelas_tratadas_supabase`, `tabelas_tratadas_oracle` | As 4 e as 3 tabelas tratadas | Pasta, arquivo e consulta de cada tabela gravada sem dados pessoais. |
 | `carga_completa` | `false` | Use `true` para copiar os arquivos modificados desde 01/01/2000 UTC, sem aplicar a janela diária. |
 | `horas_janela` | `26` | Na carga incremental, seleciona arquivos pela última modificação na origem, em UTC. |
