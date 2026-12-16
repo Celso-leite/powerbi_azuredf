@@ -2026,6 +2026,11 @@
 								"TableName": "OKJ_FATOVERBA_RECEBIMENTO_PBI",
 								"SinkDirectoryRoot": "fatos/relatorio_verbas",
 								"SinkTableName": "fatoverba_recebimento_pbi"
+							},
+							{
+								"TableName": "OKJ_FATOVERBA_APLICACAO_SKU_PBI",
+								"SinkDirectoryRoot": "fatos/relatorio_verbas",
+								"SinkTableName": "fatoverba_aplicacao_sku_pbi"
 							}
 						]
 					}
