@@ -140,6 +140,55 @@
 							"DT_FIM",
 							"CODCAMP"
 						]
+					},
+					{
+						"TableName": "OKJ_CAMPANHASPTS",
+						"SinkDirectoryRoot": "dimensoes",
+						"SinkTableName": "okj_campanhaspts",
+						"Columns": [
+							"CODCAMP",
+							"CODPTS",
+							"DESCRICAO",
+							"PONTOS",
+							"APURACAO"
+						]
+					},
+					{
+						"TableName": "OKJ_CAMPANHASCRIT",
+						"SinkDirectoryRoot": "dimensoes",
+						"SinkTableName": "okj_campanhascrit",
+						"Columns": [
+							"CODCAMP",
+							"CODPTS",
+							"CODCRIT",
+							"DESCRICAO",
+							"METRICA",
+							"TIPO_INDICADOR",
+							"CODIGO_FORNEC",
+							"CODIGO_FORNEC2",
+							"CODCAT",
+							"CODPROD_META",
+							"META_PERC"
+						]
+					},
+					{
+						"TableName": "OKJ_CAMPANHASFAIXA",
+						"SinkDirectoryRoot": "dimensoes",
+						"SinkTableName": "okj_campanhasfaixa",
+						"Columns": [
+							"CODCAMP",
+							"PONTOS_MIN",
+							"PREMIO"
+						]
+					},
+					{
+						"TableName": "OKJ_CAMPANHASCATPROD",
+						"SinkDirectoryRoot": "dimensoes",
+						"SinkTableName": "okj_campanhascatprod",
+						"Columns": [
+							"CODCAT",
+							"CODPROD"
+						]
 					}
 				]
 			}
