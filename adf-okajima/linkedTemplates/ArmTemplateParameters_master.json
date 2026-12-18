@@ -62,13 +62,13 @@
 		"PostgreSupabase_rodada_negocio_properties_typeProperties_username": {
 			"value": "postgres.ncwslqiymeohinhrlbui"
 		},
-		"Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas": {
+		"Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas_oracle": {
 			"value": true
 		},
 		"Trigger_bees_properties_pl_bees_export_parameters_horas_janela": {
 			"value": 26
 		},
-		"Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas": {
+		"Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas_oracle": {
 			"value": false
 		},
 		"Trigger_bees_hora_properties_pl_bees_export_parameters_horas_janela": {

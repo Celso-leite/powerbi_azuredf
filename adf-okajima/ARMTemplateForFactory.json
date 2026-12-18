@@ -83,7 +83,7 @@
 			"type": "string",
 			"defaultValue": "postgres.ncwslqiymeohinhrlbui"
 		},
-		"Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas": {
+		"Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas_oracle": {
 			"type": "bool",
 			"defaultValue": true
 		},
@@ -91,7 +91,7 @@
 			"type": "int",
 			"defaultValue": 26
 		},
-		"Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas": {
+		"Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas_oracle": {
 			"type": "bool",
 			"defaultValue": false
 		},
@@ -200,7 +200,7 @@
 						"userProperties": [],
 						"typeProperties": {
 							"items": {
-								"value": "@if(pipeline().parameters.copiar_tratadas, pipeline().parameters.tabelas_tratadas_supabase, json('[]'))",
+								"value": "@pipeline().parameters.tabelas_tratadas_supabase",
 								"type": "Expression"
 							},
 							"isSequential": false,
@@ -284,7 +284,7 @@
 						"userProperties": [],
 						"typeProperties": {
 							"items": {
-								"value": "@if(pipeline().parameters.copiar_tratadas, pipeline().parameters.tabelas_tratadas_oracle, json('[]'))",
+								"value": "@if(pipeline().parameters.copiar_tratadas_oracle, pipeline().parameters.tabelas_tratadas_oracle, json('[]'))",
 								"type": "Expression"
 							},
 							"isSequential": false,
@@ -633,7 +633,7 @@
 						"type": "bool",
 						"defaultValue": false
 					},
-					"copiar_tratadas": {
+					"copiar_tratadas_oracle": {
 						"type": "bool",
 						"defaultValue": true
 					},
@@ -9541,7 +9541,7 @@
 							"type": "PipelineReference"
 						},
 						"parameters": {
-							"copiar_tratadas": "[parameters('Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas')]",
+							"copiar_tratadas_oracle": "[parameters('Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas_oracle')]",
 							"horas_janela": "[parameters('Trigger_bees_properties_pl_bees_export_parameters_horas_janela')]"
 						}
 					}
@@ -9582,7 +9582,7 @@
 							"type": "PipelineReference"
 						},
 						"parameters": {
-							"copiar_tratadas": "[parameters('Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas')]",
+							"copiar_tratadas_oracle": "[parameters('Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas_oracle')]",
 							"horas_janela": "[parameters('Trigger_bees_hora_properties_pl_bees_export_parameters_horas_janela')]"
 						}
 					}

@@ -83,7 +83,7 @@
 			"type": "string",
 			"defaultValue": "postgres.ncwslqiymeohinhrlbui"
 		},
-		"Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas": {
+		"Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas_oracle": {
 			"type": "bool",
 			"defaultValue": true
 		},
@@ -91,7 +91,7 @@
 			"type": "int",
 			"defaultValue": 26
 		},
-		"Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas": {
+		"Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas_oracle": {
 			"type": "bool",
 			"defaultValue": false
 		},
@@ -281,14 +281,14 @@
 					"factoryName": {
 						"value": "[parameters('factoryName')]"
 					},
-					"Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas": {
-						"value": "[parameters('Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas')]"
+					"Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas_oracle": {
+						"value": "[parameters('Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas_oracle')]"
 					},
 					"Trigger_bees_properties_pl_bees_export_parameters_horas_janela": {
 						"value": "[parameters('Trigger_bees_properties_pl_bees_export_parameters_horas_janela')]"
 					},
-					"Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas": {
-						"value": "[parameters('Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas')]"
+					"Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas_oracle": {
+						"value": "[parameters('Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas_oracle')]"
 					},
 					"Trigger_bees_hora_properties_pl_bees_export_parameters_horas_janela": {
 						"value": "[parameters('Trigger_bees_hora_properties_pl_bees_export_parameters_horas_janela')]"

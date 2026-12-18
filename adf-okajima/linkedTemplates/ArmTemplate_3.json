@@ -1853,7 +1853,7 @@
 						"userProperties": [],
 						"typeProperties": {
 							"items": {
-								"value": "@if(pipeline().parameters.copiar_tratadas, pipeline().parameters.tabelas_tratadas_supabase, json('[]'))",
+								"value": "@pipeline().parameters.tabelas_tratadas_supabase",
 								"type": "Expression"
 							},
 							"isSequential": false,
@@ -1937,7 +1937,7 @@
 						"userProperties": [],
 						"typeProperties": {
 							"items": {
-								"value": "@if(pipeline().parameters.copiar_tratadas, pipeline().parameters.tabelas_tratadas_oracle, json('[]'))",
+								"value": "@if(pipeline().parameters.copiar_tratadas_oracle, pipeline().parameters.tabelas_tratadas_oracle, json('[]'))",
 								"type": "Expression"
 							},
 							"isSequential": false,
@@ -2286,7 +2286,7 @@
 						"type": "bool",
 						"defaultValue": false
 					},
-					"copiar_tratadas": {
+					"copiar_tratadas_oracle": {
 						"type": "bool",
 						"defaultValue": true
 					},
