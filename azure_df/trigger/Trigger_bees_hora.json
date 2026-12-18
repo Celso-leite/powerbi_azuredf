@@ -10,7 +10,7 @@
 					"type": "PipelineReference"
 				},
 				"parameters": {
-					"copiar_tratadas": false,
+					"copiar_tratadas_oracle": false,
 					"horas_janela": 3
 				}
 			}
