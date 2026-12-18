@@ -61,8 +61,9 @@ Por decisão do responsável, sete tabelas não são copiadas como arquivo: o
 pipeline lê a origem com uma consulta de colunas explícitas e grava o Parquet
 direto no `bees-export`, no mesmo caminho e nome de arquivo da origem. As
 consultas ficam nos parâmetros `tabelas_tratadas_supabase` e
-`tabelas_tratadas_oracle` e rodam completas, só nas execuções com
-`copiar_tratadas = true` (a das 03:00; ver "Agendamento").
+`tabelas_tratadas_oracle` e rodam completas. As 4 do Supabase rodam em toda
+execução; as 3 do Oracle, só nas execuções com `copiar_tratadas_oracle = true`
+(a das 03:00; ver "Agendamento").
 
 As três tabelas do Oracle passam por duas etapas (14/12/2026). A conexão do
 Oracle roda no runtime de integração do servidor da Okajima
@@ -102,7 +103,7 @@ carga completa e de novo só quando o arquivo de origem mudar.
 | `pastas` | As 73 subpastas copiadas como arquivo | Caminhos completos copiados com suas subpastas. Não use as pastas raiz (`fatos`, `dimensoes`, `metas` e as demais), que levariam tudo. Uma subpasta inexistente faz a cópia falhar e impede o `_pronto.json`. |
 | `tabelas_tratadas_supabase`, `tabelas_tratadas_oracle` | As 4 e as 3 tabelas tratadas | Pasta, arquivo e consulta de cada tabela gravada sem dados pessoais. |
 | `carga_completa` | `false` | Use `true` para copiar os arquivos modificados desde 01/01/2000 UTC, sem aplicar a janela diária. |
-| `copiar_tratadas` | `true` | Com `false`, pula as 7 tabelas tratadas e copia só as `pastas`. Usado na execução por hora, para não consultar o Supabase e o Oracle a cada hora. |
+| `copiar_tratadas_oracle` | `true` | Com `false`, pula as 3 tabelas tratadas do Oracle. Usado na execução por hora, para não consultar o Oracle de produção a cada hora. As 4 do Supabase rodam sempre. |
 | `horas_janela` | `26` | Na carga incremental, seleciona arquivos pela última modificação na origem, em UTC. |
 
 ## Permissões
@@ -138,8 +139,8 @@ no fuso `E. South America Standard Time`:
 
 | Gatilho | Horário | Parâmetros | O que copia |
 | --- | --- | --- | --- |
-| `Trigger_bees` | 03:00 | `copiar_tratadas = true`, `horas_janela = 26` | As 73 pastas e as 7 tabelas tratadas. A janela de 26 horas recupera o que uma execução por hora tenha perdido. |
-| `Trigger_bees_hora` | :55 de 00h e de 04h a 23h | `copiar_tratadas = false`, `horas_janela = 3` | Só os arquivos das 73 pastas alterados nas últimas 3 horas. |
+| `Trigger_bees` | 03:00 | `copiar_tratadas_oracle = true`, `horas_janela = 26` | As 73 pastas e as 7 tabelas tratadas. A janela de 26 horas recupera o que uma execução por hora tenha perdido. |
+| `Trigger_bees_hora` | :55 de 00h e de 04h a 23h | `copiar_tratadas_oracle = false`, `horas_janela = 3` | Os arquivos das 73 pastas alterados nas últimas 3 horas e as 4 tabelas tratadas do Supabase (cliente, RCA, fornecedor e carregamento). |
 
 As origens do container `powerbi` apagam e regravam os arquivos, e cópia
 durante uma carga pode falhar ou levar um mês pela metade. O minuto 55 fica
@@ -150,7 +151,10 @@ minutos. De 01h a 03h não há carga de origem, e a das 03:00 fica sozinha. Os
 dias 1 e 2 do mês (`Trigger_mensal`, 06:44 e 11:44) não estavam na amostra.
 O pipeline tem concorrência 1: se uma execução atrasar, a seguinte espera.
 
-As 7 tabelas tratadas ficam com a foto das 03:00 até o dia seguinte. Cada
+As 4 dimensões do Supabase vão a cada hora, para que cliente, RCA,
+fornecedor e carregamento novos acompanhem os pedidos. As 3 tabelas do Oracle
+(`OKJ_8101`, `OKJ_8154` e `OKJ_8202`) ficam com a foto das 03:00 até o dia
+seguinte. Cada
 execução bem-sucedida, por hora ou diária, regrava o `_pronto.json` com o seu
 `run_id`. Uma leitura da BEES que coincida com uma cópia pode pegar arquivos
 novos e antigos misturados: o job deles confere que o `run_id` não mudou entre
