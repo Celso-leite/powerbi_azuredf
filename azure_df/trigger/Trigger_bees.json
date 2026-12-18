@@ -8,6 +8,10 @@
 				"pipelineReference": {
 					"referenceName": "pl_bees_export",
 					"type": "PipelineReference"
+				},
+				"parameters": {
+					"copiar_tratadas": true,
+					"horas_janela": 26
 				}
 			}
 		],
