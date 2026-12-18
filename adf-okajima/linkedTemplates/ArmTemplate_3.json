@@ -1853,7 +1853,7 @@
 						"userProperties": [],
 						"typeProperties": {
 							"items": {
-								"value": "@pipeline().parameters.tabelas_tratadas_supabase",
+								"value": "@if(pipeline().parameters.copiar_tratadas, pipeline().parameters.tabelas_tratadas_supabase, json('[]'))",
 								"type": "Expression"
 							},
 							"isSequential": false,
@@ -1937,7 +1937,7 @@
 						"userProperties": [],
 						"typeProperties": {
 							"items": {
-								"value": "@pipeline().parameters.tabelas_tratadas_oracle",
+								"value": "@if(pipeline().parameters.copiar_tratadas, pipeline().parameters.tabelas_tratadas_oracle, json('[]'))",
 								"type": "Expression"
 							},
 							"isSequential": false,
@@ -2286,6 +2286,10 @@
 						"type": "bool",
 						"defaultValue": false
 					},
+					"copiar_tratadas": {
+						"type": "bool",
+						"defaultValue": true
+					},
 					"horas_janela": {
 						"type": "int",
 						"defaultValue": 26
@@ -2576,6 +2580,55 @@
 									"DT_REF",
 									"DT_FIM",
 									"CODCAMP"
+								]
+							},
+							{
+								"TableName": "OKJ_CAMPANHASPTS",
+								"SinkDirectoryRoot": "dimensoes",
+								"SinkTableName": "okj_campanhaspts",
+								"Columns": [
+									"CODCAMP",
+									"CODPTS",
+									"DESCRICAO",
+									"PONTOS",
+									"APURACAO"
+								]
+							},
+							{
+								"TableName": "OKJ_CAMPANHASCRIT",
+								"SinkDirectoryRoot": "dimensoes",
+								"SinkTableName": "okj_campanhascrit",
+								"Columns": [
+									"CODCAMP",
+									"CODPTS",
+									"CODCRIT",
+									"DESCRICAO",
+									"METRICA",
+									"TIPO_INDICADOR",
+									"CODIGO_FORNEC",
+									"CODIGO_FORNEC2",
+									"CODCAT",
+									"CODPROD_META",
+									"META_PERC"
+								]
+							},
+							{
+								"TableName": "OKJ_CAMPANHASFAIXA",
+								"SinkDirectoryRoot": "dimensoes",
+								"SinkTableName": "okj_campanhasfaixa",
+								"Columns": [
+									"CODCAMP",
+									"PONTOS_MIN",
+									"PREMIO"
+								]
+							},
+							{
+								"TableName": "OKJ_CAMPANHASCATPROD",
+								"SinkDirectoryRoot": "dimensoes",
+								"SinkTableName": "okj_campanhascatprod",
+								"Columns": [
+									"CODCAT",
+									"CODPROD"
 								]
 							}
 						]

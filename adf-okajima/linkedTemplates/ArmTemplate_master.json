@@ -83,6 +83,22 @@
 			"type": "string",
 			"defaultValue": "postgres.ncwslqiymeohinhrlbui"
 		},
+		"Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas": {
+			"type": "bool",
+			"defaultValue": true
+		},
+		"Trigger_bees_properties_pl_bees_export_parameters_horas_janela": {
+			"type": "int",
+			"defaultValue": 26
+		},
+		"Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas": {
+			"type": "bool",
+			"defaultValue": false
+		},
+		"Trigger_bees_hora_properties_pl_bees_export_parameters_horas_janela": {
+			"type": "int",
+			"defaultValue": 3
+		},
 		"containerUri": {
 			"type": "string",
 			"metadata": "URI para a conta de armazenamento contendo os modelos do ARM vinculados"
@@ -264,6 +280,18 @@
 				"parameters": {
 					"factoryName": {
 						"value": "[parameters('factoryName')]"
+					},
+					"Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas": {
+						"value": "[parameters('Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas')]"
+					},
+					"Trigger_bees_properties_pl_bees_export_parameters_horas_janela": {
+						"value": "[parameters('Trigger_bees_properties_pl_bees_export_parameters_horas_janela')]"
+					},
+					"Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas": {
+						"value": "[parameters('Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas')]"
+					},
+					"Trigger_bees_hora_properties_pl_bees_export_parameters_horas_janela": {
+						"value": "[parameters('Trigger_bees_hora_properties_pl_bees_export_parameters_horas_janela')]"
 					}
 				}
 			},

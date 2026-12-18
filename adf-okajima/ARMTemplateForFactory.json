@@ -82,6 +82,22 @@
 		"PostgreSupabase_rodada_negocio_properties_typeProperties_username": {
 			"type": "string",
 			"defaultValue": "postgres.ncwslqiymeohinhrlbui"
+		},
+		"Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas": {
+			"type": "bool",
+			"defaultValue": true
+		},
+		"Trigger_bees_properties_pl_bees_export_parameters_horas_janela": {
+			"type": "int",
+			"defaultValue": 26
+		},
+		"Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas": {
+			"type": "bool",
+			"defaultValue": false
+		},
+		"Trigger_bees_hora_properties_pl_bees_export_parameters_horas_janela": {
+			"type": "int",
+			"defaultValue": 3
 		}
 	},
 	"variables": {
@@ -184,7 +200,7 @@
 						"userProperties": [],
 						"typeProperties": {
 							"items": {
-								"value": "@pipeline().parameters.tabelas_tratadas_supabase",
+								"value": "@if(pipeline().parameters.copiar_tratadas, pipeline().parameters.tabelas_tratadas_supabase, json('[]'))",
 								"type": "Expression"
 							},
 							"isSequential": false,
@@ -268,7 +284,7 @@
 						"userProperties": [],
 						"typeProperties": {
 							"items": {
-								"value": "@pipeline().parameters.tabelas_tratadas_oracle",
+								"value": "@if(pipeline().parameters.copiar_tratadas, pipeline().parameters.tabelas_tratadas_oracle, json('[]'))",
 								"type": "Expression"
 							},
 							"isSequential": false,
@@ -616,6 +632,10 @@
 					"carga_completa": {
 						"type": "bool",
 						"defaultValue": false
+					},
+					"copiar_tratadas": {
+						"type": "bool",
+						"defaultValue": true
 					},
 					"horas_janela": {
 						"type": "int",
@@ -996,6 +1016,55 @@
 									"DT_REF",
 									"DT_FIM",
 									"CODCAMP"
+								]
+							},
+							{
+								"TableName": "OKJ_CAMPANHASPTS",
+								"SinkDirectoryRoot": "dimensoes",
+								"SinkTableName": "okj_campanhaspts",
+								"Columns": [
+									"CODCAMP",
+									"CODPTS",
+									"DESCRICAO",
+									"PONTOS",
+									"APURACAO"
+								]
+							},
+							{
+								"TableName": "OKJ_CAMPANHASCRIT",
+								"SinkDirectoryRoot": "dimensoes",
+								"SinkTableName": "okj_campanhascrit",
+								"Columns": [
+									"CODCAMP",
+									"CODPTS",
+									"CODCRIT",
+									"DESCRICAO",
+									"METRICA",
+									"TIPO_INDICADOR",
+									"CODIGO_FORNEC",
+									"CODIGO_FORNEC2",
+									"CODCAT",
+									"CODPROD_META",
+									"META_PERC"
+								]
+							},
+							{
+								"TableName": "OKJ_CAMPANHASFAIXA",
+								"SinkDirectoryRoot": "dimensoes",
+								"SinkTableName": "okj_campanhasfaixa",
+								"Columns": [
+									"CODCAMP",
+									"PONTOS_MIN",
+									"PREMIO"
+								]
+							},
+							{
+								"TableName": "OKJ_CAMPANHASCATPROD",
+								"SinkDirectoryRoot": "dimensoes",
+								"SinkTableName": "okj_campanhascatprod",
+								"Columns": [
+									"CODCAT",
+									"CODPROD"
 								]
 							}
 						]
@@ -9471,7 +9540,10 @@
 							"referenceName": "pl_bees_export",
 							"type": "PipelineReference"
 						},
-						"parameters": {}
+						"parameters": {
+							"copiar_tratadas": "[parameters('Trigger_bees_properties_pl_bees_export_parameters_copiar_tratadas')]",
+							"horas_janela": "[parameters('Trigger_bees_properties_pl_bees_export_parameters_horas_janela')]"
+						}
 					}
 				],
 				"type": "ScheduleTrigger",
@@ -9487,6 +9559,67 @@
 							],
 							"hours": [
 								3
+							]
+						}
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/pl_bees_export')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/Trigger_bees_hora')]",
+			"type": "Microsoft.DataFactory/factories/triggers",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"runtimeState": "Started",
+				"pipelines": [
+					{
+						"pipelineReference": {
+							"referenceName": "pl_bees_export",
+							"type": "PipelineReference"
+						},
+						"parameters": {
+							"copiar_tratadas": "[parameters('Trigger_bees_hora_properties_pl_bees_export_parameters_copiar_tratadas')]",
+							"horas_janela": "[parameters('Trigger_bees_hora_properties_pl_bees_export_parameters_horas_janela')]"
+						}
+					}
+				],
+				"type": "ScheduleTrigger",
+				"typeProperties": {
+					"recurrence": {
+						"frequency": "Day",
+						"interval": 1,
+						"startTime": "2026-12-18T00:00:00",
+						"timeZone": "E. South America Standard Time",
+						"schedule": {
+							"minutes": [
+								55
+							],
+							"hours": [
+								0,
+								4,
+								5,
+								6,
+								7,
+								8,
+								9,
+								10,
+								11,
+								12,
+								13,
+								14,
+								15,
+								16,
+								17,
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
 							]
 						}
 					}
