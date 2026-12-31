@@ -2830,13 +2830,13 @@
 										},
 										"ifFalseActivities": [
 											{
-												"name": "Lookup_Get_Anomes",
+												"name": "Lookup_Publication_State",
 												"type": "Lookup",
 												"dependsOn": [],
 												"policy": {
 													"timeout": "0.12:00:00",
-													"retry": 0,
-													"retryIntervalInSeconds": 30,
+													"retry": 3,
+													"retryIntervalInSeconds": 60,
 													"secureOutput": false,
 													"secureInput": false
 												},
@@ -2845,16 +2845,16 @@
 													"source": {
 														"type": "PostgreSqlV2Source",
 														"query": {
-															"value": "@concat('SELECT DISTINCT ', item().anomesColumn, ' AS anomes FROM ', item().tableName, ' WHERE ', item().anomesColumn, ' BETWEEN TO_CHAR(DATE_TRUNC(''month'', (CURRENT_TIMESTAMP AT TIME ZONE ''America/Sao_Paulo'')::date) - (', string(sub(item().monthsToProcess, 1)), ' || '' months'')::interval, ''YYYYMM'') AND TO_CHAR(DATE_TRUNC(''month'', (CURRENT_TIMESTAMP AT TIME ZONE ''America/Sao_Paulo'')::date), ''YYYYMM'') ORDER BY 1')",
+															"value": "@concat('SELECT e.entity_name, COALESCE(p.status, ''MISSING'') AS status, COALESCE(p.publication_version, 0) AS publication_version, COALESCE(p.run_id, '''') AS run_id, COALESCE(c.last_consumed_version, 0) AS last_consumed_version, CASE WHEN p.status = ''SUCCESS'' AND p.publication_version > COALESCE(c.last_consumed_version, 0) THEN 1 ELSE 0 END AS should_copy, CASE WHEN p.status = ''SUCCESS'' AND p.publication_version > COALESCE(c.last_consumed_version, 0) THEN (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT(''anomes'', m.anomes) ORDER BY m.anomes), ''[]''::json)::text FROM UNNEST(STRING_TO_ARRAY(p.target_ref, '','')) AS m(anomes)) ELSE ''[]'' END AS anomes_json FROM (SELECT ''', item().entityName, '''::text AS entity_name) e LEFT JOIN public.etl_publication_control p ON p.entity_name = e.entity_name LEFT JOIN public.etl_consumer_control c ON c.consumer_name = ''adf_powerbi'' AND c.entity_name = e.entity_name')",
 															"type": "Expression"
 														}
 													},
 													"dataset": {
-														"referenceName": "ds_controle_meses_incrementais",
+														"referenceName": "ds_supabase_etl_control",
 														"type": "DatasetReference",
 														"parameters": {}
 													},
-													"firstRowOnly": false
+													"firstRowOnly": true
 												}
 											},
 											{
@@ -2862,7 +2862,7 @@
 												"type": "ExecutePipeline",
 												"dependsOn": [
 													{
-														"activity": "Lookup_Get_Anomes",
+														"activity": "Lookup_Publication_State",
 														"dependencyConditions": [
 															"Succeeded"
 														]
@@ -2888,7 +2888,7 @@
 															"type": "Expression"
 														},
 														"anomesList": {
-															"value": "@activity('Lookup_Get_Anomes').output.value",
+															"value": "@json(activity('Lookup_Publication_State').output.firstRow.anomes_json)",
 															"type": "Expression"
 														},
 														"fileSystem": {
@@ -2896,6 +2896,41 @@
 															"type": "Expression"
 														}
 													}
+												}
+											},
+											{
+												"name": "Lookup_Update_Consumer_Control",
+												"type": "Lookup",
+												"dependsOn": [
+													{
+														"activity": "Execute_Incremental_Load_Pipeline",
+														"dependencyConditions": [
+															"Succeeded"
+														]
+													}
+												],
+												"policy": {
+													"timeout": "0.12:00:00",
+													"retry": 3,
+													"retryIntervalInSeconds": 60,
+													"secureOutput": false,
+													"secureInput": false
+												},
+												"userProperties": [],
+												"typeProperties": {
+													"source": {
+														"type": "PostgreSqlV2Source",
+														"query": {
+															"value": "@if(equals(string(activity('Lookup_Publication_State').output.firstRow.should_copy), '1'), concat('SELECT public.sp_atualizar_etl_consumer_control(''adf_powerbi'', ''', item().entityName, ''', ', string(activity('Lookup_Publication_State').output.firstRow.publication_version), ', ''', activity('Lookup_Publication_State').output.firstRow.run_id, ''', ''SUCCESS'') AS last_consumed_version'), 'SELECT 0 AS last_consumed_version')",
+															"type": "Expression"
+														}
+													},
+													"dataset": {
+														"referenceName": "ds_supabase_etl_consumer_control",
+														"type": "DatasetReference",
+														"parameters": {}
+													},
+													"firstRowOnly": true
 												}
 											}
 										]
@@ -2905,6 +2940,7 @@
 						}
 					}
 				],
+				"concurrency": 1,
 				"policy": {
 					"elapsedTimeMetric": {}
 				},
@@ -2920,8 +2956,8 @@
 						"defaultValue": [
 							{
 								"tableName": "public.dimcabecalhopedidovenda_pbi",
+								"entityName": "dimcabecalhopedidovenda_pbi",
 								"anomesColumn": "TO_CHAR(datavenda, 'YYYYMM')",
-								"monthsToProcess": 10,
 								"loadType": "incremental"
 							}
 						]
