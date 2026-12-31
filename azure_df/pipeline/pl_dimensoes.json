@@ -44,7 +44,7 @@
 				"userProperties": [],
 				"typeProperties": {
 					"items": {
-						"value": "@if(equals(string(activity('Lookup_Publication_State').output.firstRow.should_copy), '1'), pipeline().parameters.Tabelas_Dimensao, createArray())",
+						"value": "@if(equals(string(activity('Lookup_Publication_State').output.firstRow.should_copy), '1'), pipeline().parameters.Tabelas_Dimensao, json('[]'))",
 						"type": "Expression"
 					},
 					"isSequential": false,
