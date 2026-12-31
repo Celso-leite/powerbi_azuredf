@@ -1287,7 +1287,7 @@
 						"userProperties": [],
 						"typeProperties": {
 							"items": {
-								"value": "@if(equals(string(activity('Lookup_Publication_State').output.firstRow.should_copy), '1'), pipeline().parameters.Tabelas_Dimensao, createArray())",
+								"value": "@if(equals(string(activity('Lookup_Publication_State').output.firstRow.should_copy), '1'), pipeline().parameters.Tabelas_Dimensao, json('[]'))",
 								"type": "Expression"
 							},
 							"isSequential": false,
@@ -1586,6 +1586,144 @@
 				"[concat(variables('factoryId'), '/datasets/ds_controle_meses_incrementais')]",
 				"[concat(variables('factoryId'), '/datasets/Tabelas_dimensao_supabase')]",
 				"[concat(variables('factoryId'), '/datasets/dw_dimensoes_inc_full')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_dimensoes_incremental')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "ForEach_Table",
+						"type": "ForEach",
+						"dependsOn": [],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@variables('table_configurations')",
+								"type": "Expression"
+							},
+							"isSequential": false,
+							"activities": [
+								{
+									"name": "If_Load_Type",
+									"type": "IfCondition",
+									"dependsOn": [],
+									"userProperties": [],
+									"typeProperties": {
+										"expression": {
+											"value": "@equals(item().loadType, 'full')",
+											"type": "Expression"
+										},
+										"ifFalseActivities": [
+											{
+												"name": "Lookup_Get_Anomes",
+												"type": "Lookup",
+												"dependsOn": [],
+												"policy": {
+													"timeout": "0.12:00:00",
+													"retry": 0,
+													"retryIntervalInSeconds": 30,
+													"secureOutput": false,
+													"secureInput": false
+												},
+												"userProperties": [],
+												"typeProperties": {
+													"source": {
+														"type": "PostgreSqlV2Source",
+														"query": {
+															"value": "@concat('SELECT DISTINCT ', item().anomesColumn, ' AS anomes FROM ', item().tableName, ' WHERE ', item().anomesColumn, ' BETWEEN TO_CHAR(DATE_TRUNC(''month'', (CURRENT_TIMESTAMP AT TIME ZONE ''America/Sao_Paulo'')::date) - (', string(sub(item().monthsToProcess, 1)), ' || '' months'')::interval, ''YYYYMM'') AND TO_CHAR(DATE_TRUNC(''month'', (CURRENT_TIMESTAMP AT TIME ZONE ''America/Sao_Paulo'')::date), ''YYYYMM'') ORDER BY 1')",
+															"type": "Expression"
+														}
+													},
+													"dataset": {
+														"referenceName": "ds_controle_meses_incrementais",
+														"type": "DatasetReference",
+														"parameters": {}
+													},
+													"firstRowOnly": false
+												}
+											},
+											{
+												"name": "Execute_Incremental_Load_Pipeline",
+												"type": "ExecutePipeline",
+												"dependsOn": [
+													{
+														"activity": "Lookup_Get_Anomes",
+														"dependencyConditions": [
+															"Succeeded"
+														]
+													}
+												],
+												"policy": {
+													"secureInput": false
+												},
+												"userProperties": [],
+												"typeProperties": {
+													"pipeline": {
+														"referenceName": "pl_dimensoes_process_incremental_partitions",
+														"type": "PipelineReference"
+													},
+													"waitOnCompletion": true,
+													"parameters": {
+														"tableName": {
+															"value": "@item().tableName",
+															"type": "Expression"
+														},
+														"anomesColumn": {
+															"value": "@item().anomesColumn",
+															"type": "Expression"
+														},
+														"anomesList": {
+															"value": "@activity('Lookup_Get_Anomes').output.value",
+															"type": "Expression"
+														},
+														"fileSystem": {
+															"value": "@pipeline().parameters.fileSystem",
+															"type": "Expression"
+														}
+													}
+												}
+											}
+										]
+									}
+								}
+							]
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"fileSystem": {
+						"type": "string",
+						"defaultValue": "powerbi"
+					}
+				},
+				"variables": {
+					"table_configurations": {
+						"type": "Array",
+						"defaultValue": [
+							{
+								"tableName": "public.dimcabecalhopedidovenda_pbi",
+								"anomesColumn": "TO_CHAR(datavenda, 'YYYYMM')",
+								"monthsToProcess": 10,
+								"loadType": "incremental"
+							}
+						]
+					}
+				},
+				"folder": {
+					"name": "dimensoes/prod"
+				},
+				"annotations": [],
+				"lastPublishTime": "2026-02-10T13:28:24Z"
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_controle_meses_incrementais')]",
+				"[concat(variables('factoryId'), '/pipelines/pl_dimensoes_process_incremental_partitions')]"
 			]
 		},
 		{
@@ -3985,8 +4123,8 @@
 														"dependsOn": [],
 														"policy": {
 															"timeout": "0.12:00:00",
-															"retry": 0,
-															"retryIntervalInSeconds": 30,
+															"retry": 3,
+															"retryIntervalInSeconds": 60,
 															"secureOutput": false,
 															"secureInput": false
 														},
@@ -4057,8 +4195,8 @@
 														],
 														"policy": {
 															"timeout": "0.12:00:00",
-															"retry": 0,
-															"retryIntervalInSeconds": 30,
+															"retry": 3,
+															"retryIntervalInSeconds": 60,
 															"secureOutput": false,
 															"secureInput": false
 														},
@@ -10579,144 +10717,6 @@
 				"[concat(variables('factoryId'), '/datasets/dw_tarefas_read')]",
 				"[concat(variables('factoryId'), '/datasets/ds_fato_faturamento_pasta')]",
 				"[concat(variables('factoryId'), '/datasets/dw_tarefas')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/pl_dimensoes_incremental')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "ForEach_Table",
-						"type": "ForEach",
-						"dependsOn": [],
-						"userProperties": [],
-						"typeProperties": {
-							"items": {
-								"value": "@variables('table_configurations')",
-								"type": "Expression"
-							},
-							"isSequential": false,
-							"activities": [
-								{
-									"name": "If_Load_Type",
-									"type": "IfCondition",
-									"dependsOn": [],
-									"userProperties": [],
-									"typeProperties": {
-										"expression": {
-											"value": "@equals(item().loadType, 'full')",
-											"type": "Expression"
-										},
-										"ifFalseActivities": [
-											{
-												"name": "Lookup_Get_Anomes",
-												"type": "Lookup",
-												"dependsOn": [],
-												"policy": {
-													"timeout": "0.12:00:00",
-													"retry": 0,
-													"retryIntervalInSeconds": 30,
-													"secureOutput": false,
-													"secureInput": false
-												},
-												"userProperties": [],
-												"typeProperties": {
-													"source": {
-														"type": "PostgreSqlV2Source",
-														"query": {
-															"value": "@concat('SELECT DISTINCT ', item().anomesColumn, ' AS anomes FROM ', item().tableName, ' WHERE ', item().anomesColumn, ' BETWEEN TO_CHAR(DATE_TRUNC(''month'', (CURRENT_TIMESTAMP AT TIME ZONE ''America/Sao_Paulo'')::date) - (', string(sub(item().monthsToProcess, 1)), ' || '' months'')::interval, ''YYYYMM'') AND TO_CHAR(DATE_TRUNC(''month'', (CURRENT_TIMESTAMP AT TIME ZONE ''America/Sao_Paulo'')::date), ''YYYYMM'') ORDER BY 1')",
-															"type": "Expression"
-														}
-													},
-													"dataset": {
-														"referenceName": "ds_controle_meses_incrementais",
-														"type": "DatasetReference",
-														"parameters": {}
-													},
-													"firstRowOnly": false
-												}
-											},
-											{
-												"name": "Execute_Incremental_Load_Pipeline",
-												"type": "ExecutePipeline",
-												"dependsOn": [
-													{
-														"activity": "Lookup_Get_Anomes",
-														"dependencyConditions": [
-															"Succeeded"
-														]
-													}
-												],
-												"policy": {
-													"secureInput": false
-												},
-												"userProperties": [],
-												"typeProperties": {
-													"pipeline": {
-														"referenceName": "pl_dimensoes_process_incremental_partitions",
-														"type": "PipelineReference"
-													},
-													"waitOnCompletion": true,
-													"parameters": {
-														"tableName": {
-															"value": "@item().tableName",
-															"type": "Expression"
-														},
-														"anomesColumn": {
-															"value": "@item().anomesColumn",
-															"type": "Expression"
-														},
-														"anomesList": {
-															"value": "@activity('Lookup_Get_Anomes').output.value",
-															"type": "Expression"
-														},
-														"fileSystem": {
-															"value": "@pipeline().parameters.fileSystem",
-															"type": "Expression"
-														}
-													}
-												}
-											}
-										]
-									}
-								}
-							]
-						}
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"parameters": {
-					"fileSystem": {
-						"type": "string",
-						"defaultValue": "powerbi"
-					}
-				},
-				"variables": {
-					"table_configurations": {
-						"type": "Array",
-						"defaultValue": [
-							{
-								"tableName": "public.dimcabecalhopedidovenda_pbi",
-								"anomesColumn": "TO_CHAR(datavenda, 'YYYYMM')",
-								"monthsToProcess": 10,
-								"loadType": "incremental"
-							}
-						]
-					}
-				},
-				"folder": {
-					"name": "dimensoes/prod"
-				},
-				"annotations": [],
-				"lastPublishTime": "2026-02-10T13:28:24Z"
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/ds_controle_meses_incrementais')]",
-				"[concat(variables('factoryId'), '/pipelines/pl_dimensoes_process_incremental_partitions')]"
 			]
 		}
 	]
