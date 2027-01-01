@@ -437,13 +437,6 @@
 				"pipelines": [
 					{
 						"pipelineReference": {
-							"referenceName": "pl_relatorios_winthor_oracle_adls",
-							"type": "PipelineReference"
-						},
-						"parameters": {}
-					},
-					{
-						"pipelineReference": {
 							"referenceName": "pl_potencial_Rota_oracle_adls",
 							"type": "PipelineReference"
 						},
